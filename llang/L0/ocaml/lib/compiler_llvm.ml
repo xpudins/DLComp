@@ -32,6 +32,7 @@ type llvm =
   | Subi32 of register * result * result 
   | Muli32 of register * result * result 
   | Divi32 of register * result * result 
+  | Modi32 of register * result * result 
   | Cmp of register * cmp_op * result * result * i_type
 
 let llvm_type_of = function
@@ -49,6 +50,7 @@ let build_op op ret r1 r2 t =
   | Ast.Sub, I32 -> Subi32 (ret,r1,r2)
   | Ast.Mul, I32 -> Muli32 (ret,r1,r2)
   | Ast.Div, I32 -> Divi32 (ret,r1,r2) 
+  | Ast.Mod, I32 -> Modi32 (ret,r1,r2) 
   | Ast.Eq, _ -> Cmp (ret,Eq,r1,r2,t)
   | Ast.Ne, _ -> Cmp (ret,Ne,r1,r2,t)
   | Ast.Lt, _ -> Cmp (ret,Lt,r1,r2,t)

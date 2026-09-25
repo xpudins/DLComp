@@ -54,6 +54,9 @@ let emit_instr builder blocks regs = function
   | Divi32 (r, p1, p2) ->
     let v = Llvm.build_sdiv (llvalue_of_result regs p1) (llvalue_of_result regs p2) (llvm_reg_name r) builder in
     Hashtbl.replace regs r v
+  | Modi32 (r, p1, p2) ->
+    let v = Llvm.build_srem (llvalue_of_result regs p1) (llvalue_of_result regs p2) (llvm_reg_name r) builder in
+    Hashtbl.replace regs r v
   | Cmp (r, op, p1, p2, t) ->
     let llvm_op =
       match op with

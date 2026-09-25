@@ -45,6 +45,7 @@ and native_eval_bin_op op v1 v2 =
   | Sub -> value_from_int (int_from_value v1 - int_from_value v2)
   | Mul -> value_from_int (int_from_value v1 * int_from_value v2)
   | Div -> value_from_int (int_from_value v1 / int_from_value v2)
+  | Mod -> value_from_int (int_from_value v1 mod int_from_value v2)
   | And -> value_from_bool (bool_from_value v1 && bool_from_value v2)
   | Or -> value_from_bool (bool_from_value v1 || bool_from_value v2)
   | Eq -> value_from_bool (v1 = v2)
