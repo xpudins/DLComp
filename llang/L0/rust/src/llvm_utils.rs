@@ -44,6 +44,8 @@ pub fn string_of_instr(instr: &Instr) -> String {
             format!("{} = mul nsw i32 {}, {}", string_of_register(*r), string_of_result(p1), string_of_result(p2)),
         Instr::Divi32(r, p1, p2) =>
             format!("{} = sdiv i32 {}, {}", string_of_register(*r), string_of_result(p1), string_of_result(p2)),
+        Instr::Modi32(r, p1, p2) =>
+            format!("{} = srem i32 {}, {}", string_of_register(*r), string_of_result(p1), string_of_result(p2)),
         Instr::Cmp(r, op, p1, p2, t) =>
             format!("{} = icmp {} {} {}, {}", string_of_register(*r), string_of_cmp_op(*op), string_of_type(t), string_of_result(p1), string_of_result(p2)),
         Instr::Xor(r, p1, p2) =>
@@ -64,7 +66,7 @@ fn print_block(label: Label, instructions: &[Instr]) {
 // type directly, and the arithmetic instructions are always i32.
 fn defined_type(instr: &Instr) -> Option<(Register, IType)> {
     match instr {
-        Instr::Addi32(r, ..) | Instr::Subi32(r, ..) | Instr::Muli32(r, ..) | Instr::Divi32(r, ..) =>
+        Instr::Addi32(r, ..) | Instr::Subi32(r, ..) | Instr::Muli32(r, ..) | Instr::Divi32(r, ..) | Instr::Modi32(r, ..) =>
             Some((*r, IType::I32)),
         Instr::Xor(r, ..) | Instr::Cmp(r, ..) =>
             Some((*r, IType::I1)),

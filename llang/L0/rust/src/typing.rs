@@ -33,9 +33,9 @@ impl TypeCheck for Ast {
                 let t_1 = t_e1.type_of();
                 let t_2 = t_e2.type_of();
                 match (op, t_1.as_ref(), t_2.as_ref()) {
-                    (BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div, TypeData::Int, TypeData::Int)=>
+                    (BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Mod, TypeData::Int, TypeData::Int)=>
                             Ok(Rc::new(AstTypedData::BinOp(op.clone(), t_e1, t_e2, Rc::new(TypeData::Int)))),
-                    (BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div,_,_) =>
+                    (BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Mod,_,_) =>
                             Err("Type error: expected Int".into()),
                     (BinOp::And | BinOp::Or, TypeData::Bool, TypeData::Bool) =>
                             Ok(Rc::new(AstTypedData::BinOp(op.clone(), t_e1, t_e2, Rc::new(TypeData::Bool)))),

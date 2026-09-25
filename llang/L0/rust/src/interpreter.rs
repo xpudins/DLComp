@@ -56,6 +56,18 @@ impl Eval for Ast {
                             _ => Err("Expecting integers".into())
                         }
                     },
+                    BinOp::Mod => {
+                        match (v1,v2) {
+                            (Value::Int(n), Value::Int(m)) => {
+                                if m == 0 {
+                                    Err("Modulus by zero".into())
+                                } else {
+                                    Ok(Value::Int(n % m))
+                                }
+                            },
+                            _ => Err("Expecting integers".into())
+                        }
+                    },
                     BinOp::Eq => Ok(Value::Bool(v1 == v2)),
                     BinOp::Ne => Ok(Value::Bool(v1 != v2)),
                     BinOp::Lt => {

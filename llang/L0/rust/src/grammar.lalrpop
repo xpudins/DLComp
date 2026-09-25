@@ -46,6 +46,7 @@ pub Expr: Ast = {
 Term: Ast = {
     <l:Term> "*" <r:Call> => Rc::new(AstData::BinOp(BinOp::Mul, l, r)),
     <l:Term> "/" <r:Call> => Rc::new(AstData::BinOp(BinOp::Div, l, r)),
+    <l:Term> "%" <r:Call> => Rc::new(AstData::BinOp(BinOp::Mod, l, r)),
     Call,
 };
 

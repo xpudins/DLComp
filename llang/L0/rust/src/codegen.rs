@@ -39,6 +39,7 @@ pub enum Instr {
   Subi32(Register, LlvmResult, LlvmResult),
   Muli32(Register, LlvmResult, LlvmResult),
   Divi32(Register, LlvmResult, LlvmResult),
+  Modi32(Register, LlvmResult, LlvmResult),
   Cmp(Register, CmpOp, LlvmResult, LlvmResult, IType),
   Xor(Register, LlvmResult, LlvmResult), // Only for i1
 }
@@ -140,6 +141,7 @@ fn generate_instr(op:&BinOp, ret:Register, r1: LlvmResult, r2: LlvmResult) -> Re
         BinOp::Sub => Ok(Instr::Subi32(ret, r1, r2)),
         BinOp::Mul => Ok(Instr::Muli32(ret, r1, r2)),
         BinOp::Div => Ok(Instr::Divi32(ret, r1, r2)),
+        BinOp::Mod => Ok(Instr::Modi32(ret, r1, r2)),
         BinOp::Eq => Ok(Instr::Cmp(ret, CmpOp::Eq, r1, r2, IType::I32)), // These may compare other types 
         BinOp::Ne => Ok(Instr::Cmp(ret, CmpOp::Ne, r1, r2, IType::I32)),
         BinOp::Lt => Ok(Instr::Cmp(ret, CmpOp::Lt, r1, r2, IType::I32)),

@@ -190,6 +190,12 @@ fn emit_instr<'ctx>(
             let result = builder.build_int_signed_div(lhs, rhs, "divtmp").unwrap();
             regs.insert(*ret, result);
         },
+        Instr::Modi32(ret, r1, r2) => {
+            let lhs = resolve(context, regs, r1);
+            let rhs = resolve(context, regs, r2);
+            let result = builder.build_int_signed_rem(lhs, rhs, "modtmp").unwrap();
+            regs.insert(*ret, result);
+        },
         Instr::Xor(ret, r1, r2) => {
             let lhs = resolve(context, regs, r1);
             let rhs = resolve(context, regs, r2);
