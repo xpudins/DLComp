@@ -28,6 +28,11 @@ type result =
   | Register of register
 
 type llvm = 
+
+  | Br of label
+  | BrI1 of result * label * label
+  | Phi of register * (result * label) list
+
   | Addi32 of register * result * result 
   | Subi32 of register * result * result 
   | Muli32 of register * result * result 
@@ -80,7 +85,41 @@ let rec compile_program env l0 b0 = function
 
 and 
   compile_binop env l0 b0 e1 e2 t = function
-      | op -> 
+      | And ->
+          let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
+
+          let label_b = new_reg () in
+          let r2,l2,b2,bs2 = compile_program env label_b [] e2 in
+
+          let label_phi = new_reg () in
+
+          let bs = 
+            bs1 @
+            [(l1, b1 @ [BrI1 (r1, label_b, label_phi)])] @
+            bs2 @
+            [(l2, b2 @ [Br label_phi])] in
+
+          let ret = new_reg() in
+          (Register ret, label_phi, [Phi (ret, [(IConst (0, I1), l1); (r2, l2)] )], bs)
+
+      | Or ->
+          let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
+
+          let label_b = new_reg () in
+          let r2,l2,b2,bs2 = compile_program env label_b [] e2 in
+
+          let label_phi = new_reg () in
+
+          let bs = 
+            bs1 @
+            [(l1, b1 @ [BrI1 (r1, label_phi, label_b)])] @
+            bs2 @
+            [(l2, b2 @ [Br label_phi])] in
+
+          let ret = new_reg() in
+          (Register ret, label_phi, [Phi (ret, [(IConst (1, I1), l1); (r2, l2)] )], bs)
+
+      | op ->
           let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
           let r2,l2,b2,bs2 = compile_program env l1 b1 e2 in
           let ret = new_reg() in

@@ -27,6 +27,12 @@ let unparse_llvm_i = function
   | Cmp (r, op, p1, p2, t) ->
     string_of_register r^" = icmp "^string_of_op op^" "^string_of_llvm_type t ^" "^unparse_result p1^", "^unparse_result p2
 
+  | Br (lab) -> "br label %" ^ string_of_label lab
+  | BrI1 (res, lab1, lab2) -> "br i1 " ^ unparse_result res ^ ", label %" ^ string_of_label lab1 ^ ", label %" ^ string_of_label lab2
+  | Phi (r, choices) ->
+    let choice_strs = List.map (fun (res, lab) -> unparse_result res ^ ", %" ^ string_of_label lab) choices in
+    string_of_register r ^ " = phi i1 [ " ^ String.concat " ], [ " choice_strs ^ " ]"
+
 let preamble = 
   "; ModuleID = 'llang.c'\n"^
   "source_filename = \"llang.c\"\n"^

@@ -71,6 +71,23 @@ let emit_instr builder blocks regs = function
     Hashtbl.replace regs r v
   (* | _ -> failwith "Unsupported instruction in LLVM emission" *)
 
+  | Br (lab) ->
+      ignore (Llvm.build_br (block_of_label blocks lab) builder)
+
+  | BrI1 (res, l1, l2) ->
+      ignore (Llvm.build_cond_br
+        (llvalue_of_result regs res)
+        (block_of_label blocks l1)
+        (block_of_label blocks l2)
+        builder
+    )
+
+  | Phi (r, choices) ->
+    let incoming = List.map (fun (res, lab) -> (llvalue_of_result regs res, block_of_label blocks lab)) choices in
+    let v = Llvm.build_phi incoming (llvm_reg_name r) builder in
+    Hashtbl.replace regs r v
+
+
 (* Emits every instruction of one block, positioning [builder] at its
    pre-created basic block first. *)
 let emit_block builder blocks regs (l, instrs) =

@@ -35,10 +35,24 @@ let rec eval env = function
 
   | Bool b -> value_from_bool b
 
+  | BinOp (And, e1, e2) ->
+      let v1 = bool_from_value (eval env e1) in
+      if v1 then
+        value_from_bool (bool_from_value (eval env e2))
+      else
+        value_from_bool false
+
+  | BinOp (Or, e1, e2) ->
+      let v1 = bool_from_value (eval env e1) in
+      if v1 then
+        value_from_bool true
+      else
+        value_from_bool (bool_from_value (eval env e2))
+
   | BinOp (op, e1, e2) -> native_eval_bin_op op (eval env e1) (eval env e2)
 
   | UnOp (op, e) -> native_eval_un_op op (eval env e)
-  
+
 and native_eval_bin_op op v1 v2 =
   match op with
   | Add -> value_from_int (int_from_value v1 + int_from_value v2)
