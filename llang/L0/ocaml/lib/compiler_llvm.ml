@@ -46,6 +46,7 @@ let llvm_type_of = function
 
 let count = ref 0
 let new_reg = fun () -> count := !count + 1; !count
+let new_label = new_reg
 
 let empty_basic_block = []
 
@@ -88,10 +89,10 @@ and
       | And ->
           let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
 
-          let label_b = new_reg () in
+          let label_b = new_label () in
           let r2,l2,b2,bs2 = compile_program env label_b [] e2 in
 
-          let label_phi = new_reg () in
+          let label_phi = new_label () in
 
           let bs = 
             bs1 @
@@ -105,10 +106,10 @@ and
       | Or ->
           let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
 
-          let label_b = new_reg () in
+          let label_b = new_label () in
           let r2,l2,b2,bs2 = compile_program env label_b [] e2 in
 
-          let label_phi = new_reg () in
+          let label_phi = new_label () in
 
           let bs = 
             bs1 @
