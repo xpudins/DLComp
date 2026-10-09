@@ -35,6 +35,13 @@ let rec eval env = function
 
   | Bool b -> value_from_bool b
 
+  | TernOp (e1, e2, e3) -> 
+      let v1 = bool_from_value (eval env e1) in
+      if v1 then
+        eval env e2
+      else
+        eval env e3
+
   | BinOp (And, e1, e2) ->
       let v1 = bool_from_value (eval env e1) in
       if v1 then

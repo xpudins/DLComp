@@ -25,6 +25,7 @@ main:
 
 cond:
   | disj                         { $1 }
+  | IF cond THEN cond ELSE cond  { TernOp ($2, $4, $6) }
 
 disj:
   | disj OR conj                 { BinOp (Or, $1, $3) }

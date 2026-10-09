@@ -70,6 +70,9 @@ let rec compile_program env l0 b0 = function
 
   | Bool b -> IConst ((if b then 1 else 0), I1), l0, b0, []
 
+  | TernOp (e1, e2, e3, t) ->
+    failwith "TODO: implement"
+
   | BinOp (op, e1, e2, t) -> compile_binop env l0 b0 e1 e2 t op
 
   | UnOp (op, e, t) ->

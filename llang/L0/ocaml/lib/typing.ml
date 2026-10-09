@@ -2,6 +2,12 @@ open Ast
 open Ast_typed
 open Environment
 
+let type_tern_op t1 t2 t3 =
+  match t1, t2, t3 with
+  | TBool, TInt, TInt -> TInt
+  | TBool, TBool, TBool -> TBool
+  | _ -> failwith "Type error in ternary operation"
+
 let type_bin_op op t1 t2 =
   match op, t1, t2 with
   | (Add | Sub | Mul | Div | Mod), TInt, TInt -> TInt
@@ -21,6 +27,12 @@ let rec type_synth env = function
   | Ast.Num n -> Ast_typed.Num n
 
   | Ast.Bool b -> Ast_typed.Bool b
+
+  | Ast.TernOp (e1, e2, e3) ->
+      let et1 = type_synth env e1 in 
+      let et2 = type_synth env e2 in      
+      let et3 = type_synth env e3 in      
+      Ast_typed.TernOp (et1, et2, et3, type_tern_op (type_of et1) (type_of et2) (type_of et3))
 
   | Ast.BinOp (op, e1, e2) -> 
       let et1 = type_synth env e1 in 

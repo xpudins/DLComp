@@ -28,6 +28,7 @@ type un_op =
 type ast = 
   | Num of int
   | Bool of bool
+  | TernOp of ast * ast * ast
   | BinOp of bin_op * ast * ast
   | UnOp of un_op * ast
 
