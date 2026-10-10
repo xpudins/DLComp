@@ -29,9 +29,9 @@ let unparse_llvm_i = function
 
   | Br (lab) -> "br label %" ^ string_of_label lab
   | BrI1 (res, lab1, lab2) -> "br i1 " ^ unparse_result res ^ ", label %" ^ string_of_label lab1 ^ ", label %" ^ string_of_label lab2
-  | Phi (r, choices) ->
+  | Phi (r, choices, t) ->
     let choice_strs = List.map (fun (res, lab) -> unparse_result res ^ ", %" ^ string_of_label lab) choices in
-    string_of_register r ^ " = phi i1 [ " ^ String.concat " ], [ " choice_strs ^ " ]"
+    string_of_register r ^ " = phi " ^ string_of_llvm_type t ^ " [ " ^ String.concat " ], [ " choice_strs ^ " ]"
 
 let preamble = 
   "; ModuleID = 'llang.c'\n"^

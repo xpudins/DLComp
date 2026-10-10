@@ -31,7 +31,7 @@ type llvm =
 
   | Br of label
   | BrI1 of result * label * label
-  | Phi of register * (result * label) list
+  | Phi of register * (result * label) list * i_type
 
   | Addi32 of register * result * result 
   | Subi32 of register * result * result 
@@ -71,7 +71,27 @@ let rec compile_program env l0 b0 = function
   | Bool b -> IConst ((if b then 1 else 0), I1), l0, b0, []
 
   | TernOp (e1, e2, e3, t) ->
-    failwith "TODO: implement"
+    let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
+
+    let label_then = new_label () in
+    let r2,l2,b2,bs2 = compile_program env label_then [] e2 in
+
+    let label_else = new_label () in
+    let r3,l3,b3,bs3 = compile_program env label_else [] e3 in
+
+    let label_phi = new_label () in
+
+    let bs = 
+      bs1 @
+      [(l1, b1 @ [BrI1 (r1, label_then, label_else)])] @
+      bs2 @
+      [(l2, b2 @ [Br label_phi])] @
+      bs3 @
+      [((l3, b3 @ [Br label_phi]))] in
+
+    let ret = new_reg () in
+    (Register ret, label_phi, [Phi (ret, [(r2, l2); (r3, l3)], llvm_type_of t )], bs)
+
 
   | BinOp (op, e1, e2, t) -> compile_binop env l0 b0 e1 e2 t op
 
@@ -104,7 +124,7 @@ and
             [(l2, b2 @ [Br label_phi])] in
 
           let ret = new_reg() in
-          (Register ret, label_phi, [Phi (ret, [(IConst (0, I1), l1); (r2, l2)] )], bs)
+          (Register ret, label_phi, [Phi (ret, [(IConst (0, I1), l1); (r2, l2)], llvm_type_of t )], bs)
 
       | Or ->
           let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
@@ -121,7 +141,7 @@ and
             [(l2, b2 @ [Br label_phi])] in
 
           let ret = new_reg() in
-          (Register ret, label_phi, [Phi (ret, [(IConst (1, I1), l1); (r2, l2)] )], bs)
+          (Register ret, label_phi, [Phi (ret, [(IConst (1, I1), l1); (r2, l2)], llvm_type_of t )], bs)
 
       | op ->
           let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in

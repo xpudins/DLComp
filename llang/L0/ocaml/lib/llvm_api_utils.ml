@@ -82,7 +82,7 @@ let emit_instr builder blocks regs = function
         builder
     )
 
-  | Phi (r, choices) ->
+  | Phi (r, choices, t) ->
     let incoming = List.map (fun (res, lab) -> (llvalue_of_result regs res, block_of_label blocks lab)) choices in
     let v = Llvm.build_phi incoming (llvm_reg_name r) builder in
     Hashtbl.replace regs r v
