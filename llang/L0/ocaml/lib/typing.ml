@@ -29,14 +29,14 @@ let rec type_synth env = function
   | Ast.Bool b -> Ast_typed.Bool b
 
   | Ast.TernOp (e1, e2, e3) ->
-      let et1 = type_synth env e1 in 
-      let et2 = type_synth env e2 in      
-      let et3 = type_synth env e3 in      
+      let et1 = type_synth env e1 in
+      let et2 = type_synth env e2 in
+      let et3 = type_synth env e3 in
       Ast_typed.TernOp (et1, et2, et3, type_tern_op (type_of et1) (type_of et2) (type_of et3))
 
-  | Ast.BinOp (op, e1, e2) -> 
-      let et1 = type_synth env e1 in 
-      let et2 = type_synth env e2 in 
+  | Ast.BinOp (op, e1, e2) ->
+      let et1 = type_synth env e1 in
+      let et2 = type_synth env e2 in
       Ast_typed.BinOp (op, et1, et2, type_bin_op op (type_of et1) (type_of et2))
 
   | Ast.UnOp (op, e) -> let e = type_synth env e in Ast_typed.UnOp (op, e, type_un_op op (type_of e))

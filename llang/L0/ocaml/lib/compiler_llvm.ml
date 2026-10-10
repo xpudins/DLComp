@@ -11,11 +11,11 @@ let string_of_register n = "%"^string_of_int n
 
 let string_of_label n = "label_"^string_of_int n
 
-type i_type = 
+type i_type =
   | I32
   | I1
 
-type cmp_op = 
+type cmp_op =
   | Eq
   | Ne
   | Lt
@@ -23,21 +23,21 @@ type cmp_op =
   | Gt
   | Ge
 
-type result = 
+type result =
   | IConst of int * i_type
   | Register of register
 
-type llvm = 
+type llvm =
 
   | Br of label
   | BrI1 of result * label * label
   | Phi of register * (result * label) list * i_type
 
-  | Addi32 of register * result * result 
-  | Subi32 of register * result * result 
-  | Muli32 of register * result * result 
-  | Divi32 of register * result * result 
-  | Modi32 of register * result * result 
+  | Addi32 of register * result * result
+  | Subi32 of register * result * result
+  | Muli32 of register * result * result
+  | Divi32 of register * result * result
+  | Modi32 of register * result * result
   | Cmp of register * cmp_op * result * result * i_type
 
 let llvm_type_of = function
@@ -50,104 +50,104 @@ let new_label = new_reg
 
 let empty_basic_block = []
 
-let build_op op ret r1 r2 t = 
-  match op, t with 
-  | Ast.Add, I32 -> Addi32 (ret,r1,r2)
-  | Ast.Sub, I32 -> Subi32 (ret,r1,r2)
-  | Ast.Mul, I32 -> Muli32 (ret,r1,r2)
-  | Ast.Div, I32 -> Divi32 (ret,r1,r2) 
-  | Ast.Mod, I32 -> Modi32 (ret,r1,r2) 
-  | Ast.Eq, _ -> Cmp (ret,Eq,r1,r2,t)
-  | Ast.Ne, _ -> Cmp (ret,Ne,r1,r2,t)
-  | Ast.Lt, _ -> Cmp (ret,Lt,r1,r2,t)
-  | Ast.Le, _ -> Cmp (ret,Le,r1,r2,t)
-  | Ast.Gt, _ -> Cmp (ret,Gt,r1,r2,t)
-  | Ast.Ge, _ -> Cmp (ret,Ge,r1,r2,t)
-  | _ -> failwith "Unsupported binary operator in LLVM compilation"
 
-let rec compile_program env l0 b0 = function 
+let build_op op ret r1 r2 t =
+  match op, t with
+    | Ast.Add, I32 -> Addi32 (ret,r1,r2)
+    | Ast.Sub, I32 -> Subi32 (ret,r1,r2)
+    | Ast.Mul, I32 -> Muli32 (ret,r1,r2)
+    | Ast.Div, I32 -> Divi32 (ret,r1,r2)
+    | Ast.Mod, I32 -> Modi32 (ret,r1,r2)
+    | Ast.Eq, _ -> Cmp (ret,Eq,r1,r2,t)
+    | Ast.Ne, _ -> Cmp (ret,Ne,r1,r2,t)
+    | Ast.Lt, _ -> Cmp (ret,Lt,r1,r2,t)
+    | Ast.Le, _ -> Cmp (ret,Le,r1,r2,t)
+    | Ast.Gt, _ -> Cmp (ret,Gt,r1,r2,t)
+    | Ast.Ge, _ -> Cmp (ret,Ge,r1,r2,t)
+    | _ -> failwith "Unsupported binary operator in LLVM compilation"
+
+
+let rec compile_program env l0 b0 = function
   | Num x -> IConst (x,I32), l0, b0, []
 
   | Bool b -> IConst ((if b then 1 else 0), I1), l0, b0, []
 
   | TernOp (e1, e2, e3, t) ->
-    let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
+      let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
 
-    let label_then = new_label () in
-    let r2,l2,b2,bs2 = compile_program env label_then [] e2 in
+      let label_then = new_label () in
+      let r2,l2,b2,bs2 = compile_program env label_then [] e2 in
 
-    let label_else = new_label () in
-    let r3,l3,b3,bs3 = compile_program env label_else [] e3 in
+      let label_else = new_label () in
+      let r3,l3,b3,bs3 = compile_program env label_else [] e3 in
 
-    let label_phi = new_label () in
+      let label_phi = new_label () in
 
-    let bs = 
-      bs1 @
-      [(l1, b1 @ [BrI1 (r1, label_then, label_else)])] @
-      bs2 @
-      [(l2, b2 @ [Br label_phi])] @
-      bs3 @
-      [((l3, b3 @ [Br label_phi]))] in
+      let bs =
+        bs1 @
+        [(l1, b1 @ [BrI1 (r1, label_then, label_else)])] @
+        bs2 @
+        [(l2, b2 @ [Br label_phi])] @
+        bs3 @
+        [((l3, b3 @ [Br label_phi]))] in
 
-    let ret = new_reg () in
-    (Register ret, label_phi, [Phi (ret, [(r2, l2); (r3, l3)], llvm_type_of t )], bs)
-
+      let ret = new_reg () in
+      (Register ret, label_phi, [Phi (ret, [(r2, l2); (r3, l3)], llvm_type_of t )], bs)
 
   | BinOp (op, e1, e2, t) -> compile_binop env l0 b0 e1 e2 t op
 
   | UnOp (op, e, t) ->
-    let r1, l1, b1, bs1 = compile_program env l0 b0 e in
-    let r2 = 
-      match op with 
-      | Ast.Neg -> IConst (-1,I32) 
-      | _ -> failwith "Unsupported unary operator in LLVM compilation"
-    in
-    let ret = new_reg() in
-    (Register ret, l1, b1@[build_op Mul ret r1 r2 I32], bs1)
+      let r1, l1, b1, bs1 = compile_program env l0 b0 e in
+      let r2 =
+        match op with
+          | Ast.Neg -> IConst (-1,I32)
+          | _ -> failwith "Unsupported unary operator in LLVM compilation"
+      in
+      let ret = new_reg () in
+      (Register ret, l1, b1@[build_op Mul ret r1 r2 I32], bs1)
 
+and
 
+compile_binop env l0 b0 e1 e2 t = function
+  | And ->
+      let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
 
-and 
-  compile_binop env l0 b0 e1 e2 t = function
-      | And ->
-          let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
+      let label_b = new_label () in
+      let r2,l2,b2,bs2 = compile_program env label_b [] e2 in
 
-          let label_b = new_label () in
-          let r2,l2,b2,bs2 = compile_program env label_b [] e2 in
+      let label_phi = new_label () in
 
-          let label_phi = new_label () in
+      let bs =
+        bs1 @
+        [(l1, b1 @ [BrI1 (r1, label_b, label_phi)])] @
+        bs2 @
+        [(l2, b2 @ [Br label_phi])] in
 
-          let bs = 
-            bs1 @
-            [(l1, b1 @ [BrI1 (r1, label_b, label_phi)])] @
-            bs2 @
-            [(l2, b2 @ [Br label_phi])] in
+      let ret = new_reg() in
+      (Register ret, label_phi, [Phi (ret, [(IConst (0, I1), l1); (r2, l2)], llvm_type_of t )], bs)
 
-          let ret = new_reg() in
-          (Register ret, label_phi, [Phi (ret, [(IConst (0, I1), l1); (r2, l2)], llvm_type_of t )], bs)
+  | Or ->
+      let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
 
-      | Or ->
-          let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
+      let label_b = new_label () in
+      let r2,l2,b2,bs2 = compile_program env label_b [] e2 in
 
-          let label_b = new_label () in
-          let r2,l2,b2,bs2 = compile_program env label_b [] e2 in
+      let label_phi = new_label () in
 
-          let label_phi = new_label () in
+      let bs =
+        bs1 @
+        [(l1, b1 @ [BrI1 (r1, label_phi, label_b)])] @
+        bs2 @
+        [(l2, b2 @ [Br label_phi])] in
 
-          let bs = 
-            bs1 @
-            [(l1, b1 @ [BrI1 (r1, label_phi, label_b)])] @
-            bs2 @
-            [(l2, b2 @ [Br label_phi])] in
+      let ret = new_reg () in
+      (Register ret, label_phi, [Phi (ret, [(IConst (1, I1), l1); (r2, l2)], llvm_type_of t )], bs)
 
-          let ret = new_reg() in
-          (Register ret, label_phi, [Phi (ret, [(IConst (1, I1), l1); (r2, l2)], llvm_type_of t )], bs)
-
-      | op ->
-          let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
-          let r2,l2,b2,bs2 = compile_program env l1 b1 e2 in
-          let ret = new_reg() in
-          (Register ret, l2, b2@[build_op op ret r1 r2 (llvm_type_of t)], bs1@bs2)
+  | op ->
+      let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
+      let r2,l2,b2,bs2 = compile_program env l1 b1 e2 in
+      let ret = new_reg () in
+      (Register ret, l2, b2@[build_op op ret r1 r2 (llvm_type_of t)], bs1@bs2)
 
 let compile_program:(label -> llvm list -> Ast_typed.ast_typed -> result * label * llvm list * (label * llvm list) list) = compile_program empty
 (* overrides the previous declaration*)

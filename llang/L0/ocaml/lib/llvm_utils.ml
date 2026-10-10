@@ -19,21 +19,21 @@ let string_of_llvm_type = function
   | I1 -> "i1"
 
 let unparse_llvm_i = function 
-  | Addi32 (r,p1,p2) -> string_of_register r^" = add nsw i32 "^unparse_result p1^", "^unparse_result p2
-  | Subi32 (r,p1,p2) -> string_of_register r^" = sub nsw i32 "^unparse_result p1^", "^unparse_result p2
-  | Muli32 (r,p1,p2) -> string_of_register r^" = mul nsw i32 "^unparse_result p1^", "^unparse_result p2
-  | Divi32 (r,p1,p2) -> string_of_register r^" = sdiv i32 "^unparse_result p1^", "^unparse_result p2
-  | Modi32 (r,p1,p2) -> string_of_register r^" = srem i32 "^unparse_result p1^", "^unparse_result p2
+  | Addi32 (r,p1,p2) -> string_of_register r ^ " = add nsw i32 " ^ unparse_result p1 ^ ", " ^ unparse_result p2
+  | Subi32 (r,p1,p2) -> string_of_register r ^ " = sub nsw i32 " ^ unparse_result p1 ^ ", " ^ unparse_result p2
+  | Muli32 (r,p1,p2) -> string_of_register r ^ " = mul nsw i32 " ^ unparse_result p1 ^ ", " ^ unparse_result p2
+  | Divi32 (r,p1,p2) -> string_of_register r ^ " = sdiv i32 " ^ unparse_result p1 ^ ", " ^ unparse_result p2
+  | Modi32 (r,p1,p2) -> string_of_register r ^ " = srem i32 " ^ unparse_result p1 ^ ", " ^ unparse_result p2
   | Cmp (r, op, p1, p2, t) ->
-    string_of_register r^" = icmp "^string_of_op op^" "^string_of_llvm_type t ^" "^unparse_result p1^", "^unparse_result p2
+      string_of_register r ^ " = icmp " ^ string_of_op op ^ " " ^ string_of_llvm_type t ^ " " ^ unparse_result p1 ^ ", " ^ unparse_result p2
 
   | Br (lab) -> "br label %" ^ string_of_label lab
   | BrI1 (res, lab1, lab2) -> "br i1 " ^ unparse_result res ^ ", label %" ^ string_of_label lab1 ^ ", label %" ^ string_of_label lab2
   | Phi (r, choices, t) ->
-    let choice_strs = List.map (fun (res, lab) -> unparse_result res ^ ", %" ^ string_of_label lab) choices in
-    string_of_register r ^ " = phi " ^ string_of_llvm_type t ^ " [ " ^ String.concat " ], [ " choice_strs ^ " ]"
+      let choice_strs = List.map (fun (res, lab) -> unparse_result res ^ ", %" ^ string_of_label lab) choices in
+      string_of_register r ^ " = phi " ^ string_of_llvm_type t ^ " [ " ^ String.concat " ], [ " choice_strs ^ " ]"
 
-let preamble = 
+let preamble =
   "; ModuleID = 'llang.c'\n"^
   "source_filename = \"llang.c\"\n"^
   "target datalayout = \"e-m:o-i64:64-i128:128-n32:64-S128-Fn32\"\n"^
@@ -42,19 +42,19 @@ let preamble =
   "; Function Attrs: noinline nounwind optnone ssp uwtable(sync)\n"^
   "define i32 @main() #0 {\n"
 
-let epilogue ret t = 
-  let final = new_reg () in 
+let epilogue ret t =
+  let final = new_reg () in
   "  "^string_of_register final^" = call i32 (ptr, ...) @printf(ptr noundef @.str, "^string_of_llvm_type t^" noundef "^unparse_result ret^")"^
   "\n  ret i32 0\n"^
   "}\n\n"^
   "declare i32 @printf(ptr noundef, ...) #1\n"
 
-let string_of_program ast = 
+let string_of_program ast =
   let ret, label, instrs, blocks = compile_program 0 [] ast in
-  let blocks_text = 
-    List.fold_left (fun acc (l, b) -> 
-      acc^string_of_label l^":\n"^
-      (List.fold_left (fun acc i -> acc^"  "^unparse_llvm_i i^"\n") "" b)
+  let blocks_text =
+    List.fold_left (fun acc (l, b) ->
+      acc^string_of_label l ^ ":\n" ^
+      (List.fold_left (fun acc i -> acc ^ "  " ^ unparse_llvm_i i ^ "\n") "" b)
     ) "" (blocks@[(label, instrs)])
   in
   preamble ^blocks_text^ epilogue ret (Ast_typed.type_of ast |> llvm_type_of)

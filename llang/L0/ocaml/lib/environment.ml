@@ -22,12 +22,12 @@ let rec lookup id = function
   | [] -> failwith ("Unbound identifier: " ^ (string_of_symbol id))
   | scope::rest ->
       match List.assoc_opt id scope with
-      | Some v -> v
-      | None -> lookup id rest
+        | Some v -> v
+        | None -> lookup id rest
 
 let rec lookup_opt id = function
   | [] -> None
   | scope::rest ->
       match List.assoc_opt id scope with
-      | Some v -> Some v
-      | None -> lookup_opt id rest
+        | Some v -> Some v
+        | None -> lookup_opt id rest

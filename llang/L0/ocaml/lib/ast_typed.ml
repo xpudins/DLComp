@@ -16,8 +16,3 @@ let type_of = function
   | TernOp (_, _, _, t) -> t
   | BinOp (_, _, _, t) -> t
   | UnOp (_, _, t) -> t
-
-
-
-
-

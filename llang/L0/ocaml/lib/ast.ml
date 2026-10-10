@@ -2,11 +2,11 @@
 
 open Symbols
 
-type l_type = 
+type l_type =
   | TInt
   | TBool
 
-type bin_op =   
+type bin_op =
   | Add
   | Sub
   | Mul
@@ -21,16 +21,13 @@ type bin_op =
   | Gt
   | Ge
 
-type un_op = 
+type un_op =
   | Neg
   | Not
 
-type ast = 
+type ast =
   | Num of int
   | Bool of bool
   | TernOp of ast * ast * ast
   | BinOp of bin_op * ast * ast
   | UnOp of un_op * ast
-
-
-

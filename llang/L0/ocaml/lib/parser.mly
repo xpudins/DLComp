@@ -21,52 +21,51 @@ open Symbols
 
 %%
 main:
-  cond EOF                  { $1 }
+  cond EOF                        { $1 }
 
 cond:
-  | disj                         { $1 }
-  | IF cond THEN cond ELSE cond  { TernOp ($2, $4, $6) }
+  | disj                          { $1 }
+  | IF cond THEN cond ELSE cond   { TernOp ($2, $4, $6) }
 
 disj:
-  | disj OR conj                 { BinOp (Or, $1, $3) }
-  | conj                         { $1 }
+  | disj OR conj                  { BinOp (Or, $1, $3) }
+  | conj                          { $1 }
 
 conj:
-  | conj AND bterm          { BinOp (And, $1, $3) }
-  | bterm                   { $1 }
+  | conj AND bterm                { BinOp (And, $1, $3) }
+  | bterm                         { $1 }
 
 bterm:
-  | NOT bterm               { UnOp (Not, $2) }
-  | comp                    { $1 }
+  | NOT bterm                     { UnOp (Not, $2) }
+  | comp                          { $1 }
 
 comp:
-  | comp EQ  expr           { BinOp (Eq, $1, $3) }
-  | comp NE  expr           { BinOp (Ne, $1, $3) }
-  | comp LT  expr           { BinOp (Lt, $1, $3) }
-  | comp LE  expr           { BinOp (Le, $1, $3) }
-  | comp GT  expr           { BinOp (Gt, $1, $3) }
-  | comp GE  expr           { BinOp (Ge, $1, $3) }
-  | expr                    { $1 }
+  | comp EQ  expr                 { BinOp (Eq, $1, $3) }
+  | comp NE  expr                 { BinOp (Ne, $1, $3) }
+  | comp LT  expr                 { BinOp (Lt, $1, $3) }
+  | comp LE  expr                 { BinOp (Le, $1, $3) }
+  | comp GT  expr                 { BinOp (Gt, $1, $3) }
+  | comp GE  expr                 { BinOp (Ge, $1, $3) }
+  | expr                          { $1 }
 
 expr:
-  | expr PLUS  term         { BinOp (Add, $1, $3) }
-  | expr MINUS term         { BinOp (Sub, $1, $3) }
-  | term                    { $1 }
+  | expr PLUS  term               { BinOp (Add, $1, $3) }
+  | expr MINUS term               { BinOp (Sub, $1, $3) }
+  | term                          { $1 }
 
 term:
-  | term TIMES call         { BinOp (Mul, $1, $3) }
-  | term DIV   call         { BinOp (Div, $1, $3) }
-  | term MOD   call         { BinOp (Mod, $1, $3) }
-  | call                    { $1 }
+  | term TIMES call               { BinOp (Mul, $1, $3) }
+  | term DIV   call               { BinOp (Div, $1, $3) }
+  | term MOD   call               { BinOp (Mod, $1, $3) }
+  | call                          { $1 }
 ;
 
 call: 
-  | MINUS factor            { UnOp (Neg, $2) }
-  | factor                  { $1 }
+  | MINUS factor                  { UnOp (Neg, $2) }
+  | factor                        { $1 }
 
 factor:
-  | INT                     { Num $1 }
-  | TRUE                    { Bool true }
-  | FALSE                   { Bool false }
-  | LPAREN cond RPAREN      { $2 }
-
+  | INT                           { Num $1 }
+  | TRUE                          { Bool true }
+  | FALSE                         { Bool false }
+  | LPAREN cond RPAREN            { $2 }
