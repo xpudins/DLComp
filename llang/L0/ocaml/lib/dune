@@ -8,6 +8,7 @@
  (name llang)
  (modules ast 
           ast_typed
+          env
           parser_utils 
           parser 
           lexer 

@@ -3,7 +3,7 @@ open Symbols
 open Environment
 open Parser_utils
 
-type value = 
+type value =
   | Int of int
   | Bool of bool
   | Closure of symbol * ast * value env
@@ -34,6 +34,20 @@ let rec eval env = function
   | Num n -> value_from_int n
 
   | Bool b -> value_from_bool b
+
+  | Id v ->
+      begin match Env.lookup env v with
+      | None -> failwith ("Unbound identifier: " ^ v)
+      | Some r -> r
+      end
+
+  | Let (var, expr, stat) ->
+      let varValue = eval env expr in
+      let env' = Env.begin_scope env in
+      let env'' = Env.bind env' var varValue in
+      let result = eval env'' stat in
+      let _ = Env.end_scope env'' in
+      result
 
   | TernOp (e1, e2, e3) ->
       let v1 = bool_from_value (eval env e1) in

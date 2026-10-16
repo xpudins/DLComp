@@ -2,6 +2,7 @@
 
 open Ast_typed
 open Environment
+open Env
 
 type register = int
 
@@ -72,6 +73,20 @@ let rec compile_program env l0 b0 = function
 
   | Bool b -> IConst ((if b then 1 else 0), I1), l0, b0, []
 
+  | Id (v, t) ->
+    begin match Env.lookup env v with
+    | None -> failwith ("Unbound identifier: " ^ v)
+    | Some r -> (r, l0, b0, [])
+    end
+
+  | Let (var, expr, stat, t) ->
+      let r1,l1,b1,bs1 = compile_program env l0 b0 expr in
+      let env' = Env.begin_scope env in
+      let env'' = Env.bind env' var r1 in
+      let r2, l2, b2, bs2 = compile_program env'' l1 b1 stat in
+      let _ = Env.end_scope env'' in
+      (r2, l2, b2, bs1@bs2)
+
   | TernOp (e1, e2, e3, t) ->
       let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
 
@@ -97,7 +112,7 @@ let rec compile_program env l0 b0 = function
   | BinOp (op, e1, e2, t) -> compile_binop env l0 b0 e1 e2 t op
 
   | UnOp (op, e, t) ->
-      let r1, l1, b1, bs1 = compile_program env l0 b0 e in
+      let r1,l1,b1,bs1 = compile_program env l0 b0 e in
       let r2 =
         match op with
           | Ast.Neg -> IConst (-1,I32)

@@ -21,7 +21,8 @@ open Symbols
 
 %%
 main:
-  cond EOF                        { $1 }
+  | cond EOF                      { $1 }
+  | LET ID EQ cond IN main        { Let ($2, $4, $6) }
 
 cond:
   | disj                          { $1 }
@@ -68,4 +69,5 @@ factor:
   | INT                           { Num $1 }
   | TRUE                          { Bool true }
   | FALSE                         { Bool false }
+  | ID                            { Id $1 }
   | LPAREN cond RPAREN            { $2 }

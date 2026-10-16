@@ -46,8 +46,12 @@ let rec unparse_ast = function
 
   | Bool b -> string_of_bool b
 
+  | Id v -> v
+
   | TernOp (e1, e2, e3) -> ("if " ^ unparse_ast e1 ^ " then " ^ unparse_ast e2 ^ " else " ^ unparse_ast e3 )
 
   | BinOp (op, e1, e2) -> (unparse_ast e1 ^ " " ^ unparse_bin_op op ^ " " ^ unparse_ast e2)
 
   | UnOp (op, e1) -> (unparse_un_op op ^ unparse_ast e1)
+
+  | Let (var, expr, stat) -> ("let " ^ var ^ " = " ^ unparse_ast expr ^ " in " ^ unparse_ast stat)
