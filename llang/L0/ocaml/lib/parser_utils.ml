@@ -31,6 +31,7 @@ let unparse_bin_op = function
   | Le -> "<="
   | Gt -> ">"
   | Ge -> ">="
+  | Call -> " "
 
 let unparse_un_op = function
   | Neg -> "-"
@@ -39,6 +40,7 @@ let unparse_un_op = function
 let rec string_of_btype = function
   | TInt -> "int"
   | TBool -> "bool"
+  | TFunc (t1, t2) -> string_of_btype t1 ^ " -> " ^ string_of_btype t2 
 
 
 let rec unparse_ast = function
@@ -46,7 +48,7 @@ let rec unparse_ast = function
 
   | Bool b -> string_of_bool b
 
-  | Id v -> v
+  | Id v -> string_of_symbol v
 
   | TernOp (e1, e2, e3) -> ("if " ^ unparse_ast e1 ^ " then " ^ unparse_ast e2 ^ " else " ^ unparse_ast e3 )
 
@@ -54,4 +56,6 @@ let rec unparse_ast = function
 
   | UnOp (op, e1) -> (unparse_un_op op ^ unparse_ast e1)
 
-  | Let (var, expr, stat) -> ("let " ^ var ^ " = " ^ unparse_ast expr ^ " in " ^ unparse_ast stat)
+  | Let (var, expr, stat) -> ("let " ^ string_of_symbol var ^ " = " ^ unparse_ast expr ^ " in " ^ unparse_ast stat)
+
+  | Func (id, t, e1) -> "fun (" ^ string_of_symbol id ^ " : " ^ string_of_btype t ^ ") -> " ^ unparse_ast e1

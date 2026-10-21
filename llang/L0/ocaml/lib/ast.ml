@@ -5,6 +5,7 @@ open Symbols
 type l_type =
   | TInt
   | TBool
+  | TFunc of l_type * l_type
 
 type bin_op =
   | Add
@@ -20,6 +21,7 @@ type bin_op =
   | Le
   | Gt
   | Ge
+  | Call
 
 type un_op =
   | Neg
@@ -28,8 +30,9 @@ type un_op =
 type ast =
   | Num of int
   | Bool of bool
-  | Id of string
+  | Id of symbol
   | TernOp of ast * ast * ast
   | BinOp of bin_op * ast * ast
   | UnOp of un_op * ast
-  | Let of string * ast * ast
+  | Let of symbol * ast * ast
+  | Func of symbol * l_type * ast

@@ -15,6 +15,8 @@ let type_bin_op op t1 t2 =
   | (Eq | Ne), TInt, TInt -> TBool
   | (Eq | Ne), TBool, TBool -> TBool
   | (Lt | Le | Gt | Ge), TInt, TInt -> TBool
+  | Call, TFunc (t1, t2), t1' when t1 = t1' -> t2
+  | Call, _, _ -> failwith "Type error in function application"
   | _ -> failwith "Type error in binary operation"
 
 let type_un_op op t =
@@ -30,7 +32,7 @@ let rec type_synth env = function
 
   | Ast.Id var -> 
     begin match Env.lookup env var with
-    | None -> failwith ("Unbound identifier: " ^ var)
+    | None -> failwith ("Unbound identifier: " ^ string_of_int var)
     | Some r -> Ast_typed.Id (var, r)
     end
 
@@ -54,5 +56,10 @@ let rec type_synth env = function
       Ast_typed.BinOp (op, et1, et2, type_bin_op op (type_of et1) (type_of et2))
 
   | Ast.UnOp (op, e) -> let e = type_synth env e in Ast_typed.UnOp (op, e, type_un_op op (type_of e))
+
+  | Ast.Func (id, t, e) ->
+      let new_env = env |> begin_scope |> add_binding id t in
+      let e_typed = type_synth new_env e in
+      Ast_typed.Func (id, t, e_typed, TFunc (t, type_of e_typed))
 
 let type_synth ast = type_synth empty ast (* overrides the previous definition *)

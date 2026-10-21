@@ -37,7 +37,7 @@ let rec eval env = function
 
   | Id v ->
       begin match Env.lookup env v with
-      | None -> failwith ("Unbound identifier: " ^ v)
+      | None -> failwith ("Unbound identifier: " ^ string_of_symbol v)
       | Some r -> r
       end
 
@@ -55,6 +55,9 @@ let rec eval env = function
         eval env e2
       else
         eval env e3
+        
+  | Func (id, _, e) ->
+      Closure (id, e, env)
 
   | BinOp (And, e1, e2) ->
       let v1 = bool_from_value (eval env e1) in
@@ -99,6 +102,12 @@ and native_eval_bin_op op v1 v2 =
         | Ge -> value_from_bool (b1 >= b2)
         | _ -> assert false)
       | _ -> failwith "Unsupported binary operator for non matching types"
-  end
+    end
+    | Call -> begin match v1 with
+      | Closure (id, e, env_closure) ->
+        let new_env = env_closure |> begin_scope |> add_binding id v2 in
+        eval new_env e
+      |_ -> failwith("Value not a function, cannot be called.")
+    end
 
 let eval = eval Environment.empty

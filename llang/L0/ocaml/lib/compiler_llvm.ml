@@ -44,6 +44,7 @@ type llvm =
 let llvm_type_of = function
   | Ast.TInt -> I32
   | Ast.TBool -> I1
+  | _ -> failwith "Unsupported type in LLVM compilation"
 
 let count = ref 0
 let new_reg = fun () -> count := !count + 1; !count
@@ -65,6 +66,7 @@ let build_op op ret r1 r2 t =
     | Ast.Le, _ -> Cmp (ret,Le,r1,r2,t)
     | Ast.Gt, _ -> Cmp (ret,Gt,r1,r2,t)
     | Ast.Ge, _ -> Cmp (ret,Ge,r1,r2,t)
+    | Ast.Call, _ -> failwith "Function calls are still unsupported in LLVM compilation" 
     | _ -> failwith "Unsupported binary operator in LLVM compilation"
 
 
@@ -75,7 +77,7 @@ let rec compile_program env l0 b0 = function
 
   | Id (v, t) ->
     begin match Env.lookup env v with
-    | None -> failwith ("Unbound identifier: " ^ v)
+    | None -> failwith ("Unbound identifier: " ^ string_of_label v)
     | Some r -> (r, l0, b0, [])
     end
 
@@ -120,6 +122,8 @@ let rec compile_program env l0 b0 = function
       in
       let ret = new_reg () in
       (Register ret, l1, b1@[build_op Mul ret r1 r2 I32], bs1)
+
+  | Func (par, t, func, rt) -> failwith "Unsupported binary operator in LLVM compilation"
 
 and
 

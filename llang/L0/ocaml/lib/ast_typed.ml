@@ -6,11 +6,12 @@ open Ast
 type ast_typed = 
   | Num of int
   | Bool of bool
-  | Id of string * l_type
+  | Id of symbol * l_type
   | TernOp of ast_typed * ast_typed * ast_typed * l_type
   | BinOp of Ast.bin_op * ast_typed * ast_typed * l_type
   | UnOp of Ast.un_op * ast_typed * l_type
-  | Let of string * ast_typed * ast_typed * l_type
+  | Let of symbol * ast_typed * ast_typed * l_type
+  | Func of symbol * l_type * ast_typed * l_type
 
 let type_of = function
   | Num _ -> TInt
@@ -20,3 +21,4 @@ let type_of = function
   | BinOp (_, _, _, t) -> t
   | UnOp (_, _, t) -> t
   | Let (_, _, _, t) -> t
+  | Func ((_, _, _, t)) -> t
