@@ -87,6 +87,8 @@ let emit_instr builder blocks regs = function
     let v = Llvm.build_phi incoming (llvm_reg_name r) builder in
     Hashtbl.replace regs r v
 
+  | Call (_,_,_,_,_) -> failwith ""
+  | Ret (_,_) -> failwith ""
 
 (* Emits every instruction of one block, positioning [builder] at its
    pre-created basic block first. *)

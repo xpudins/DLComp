@@ -21,4 +21,4 @@ let type_of = function
   | BinOp (_, _, _, t) -> t
   | UnOp (_, _, t) -> t
   | Let (_, _, _, t) -> t
-  | Func ((_, _, _, t)) -> t
+  | Func (_, _, _, t) -> t

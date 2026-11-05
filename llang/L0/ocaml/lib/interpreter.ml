@@ -107,7 +107,7 @@ and native_eval_bin_op op v1 v2 =
       | Closure (id, e, env_closure) ->
         let new_env = env_closure |> begin_scope |> add_binding id v2 in
         eval new_env e
-      |_ -> failwith("Value not a function, cannot be called.")
+      | _ -> failwith("Value not a function, cannot be called.")
     end
 
 let eval = eval Environment.empty

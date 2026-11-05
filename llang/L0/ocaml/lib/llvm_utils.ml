@@ -33,6 +33,9 @@ let unparse_llvm_i = function
       let choice_strs = List.map (fun (res, lab) -> unparse_result res ^ ", %" ^ string_of_label lab) choices in
       string_of_register r ^ " = phi " ^ string_of_llvm_type t ^ " [ " ^ String.concat " ], [ " choice_strs ^ " ]"
 
+  | Call (r, rt, f, at, a) -> string_of_register r ^ " = call " ^ string_of_llvm_type rt ^ " " ^ string_of_function f ^ "(" ^ string_of_llvm_type  at ^ " " ^ unparse_result a ^ ")"
+  | Ret (t, r) -> "ret " ^ string_of_llvm_type t ^ unparse_result r
+
 let preamble =
   "; ModuleID = 'llang.c'\n"^
   "source_filename = \"llang.c\"\n"^

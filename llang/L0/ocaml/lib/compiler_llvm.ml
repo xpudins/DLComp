@@ -12,6 +12,8 @@ let string_of_register n = "%"^string_of_int n
 
 let string_of_label n = "label_"^string_of_int n
 
+let string_of_function n = "@"^string_of_int n
+
 type i_type =
   | I32
   | I1
@@ -33,6 +35,9 @@ type llvm =
   | Br of label
   | BrI1 of result * label * label
   | Phi of register * (result * label) list * i_type
+
+  | Ret of i_type * result
+  | Call of register * i_type * register * i_type * result
 
   | Addi32 of register * result * result
   | Subi32 of register * result * result
@@ -66,7 +71,6 @@ let build_op op ret r1 r2 t =
     | Ast.Le, _ -> Cmp (ret,Le,r1,r2,t)
     | Ast.Gt, _ -> Cmp (ret,Gt,r1,r2,t)
     | Ast.Ge, _ -> Cmp (ret,Ge,r1,r2,t)
-    | Ast.Call, _ -> failwith "Function calls are still unsupported in LLVM compilation" 
     | _ -> failwith "Unsupported binary operator in LLVM compilation"
 
 
@@ -123,7 +127,51 @@ let rec compile_program env l0 b0 = function
       let ret = new_reg () in
       (Register ret, l1, b1@[build_op Mul ret r1 r2 I32], bs1)
 
-  | Func (par, t, func, rt) -> failwith "Unsupported binary operator in LLVM compilation"
+  | Func (arg, t, func, rt) -> failwith "Unsupported binary operator in LLVM compilation"
+  (*copiado do quadro*)
+  (*
+    fun(x: T) -> E
+
+    1.  V = FV(E) variaveis livres
+
+    2.  gerar struct env_x 
+
+    3.  as variaveis V sao os campos da struct env_x
+
+    4.  compilar E onde o ambiente tem requisitos R para as variaveis em env_x
+                                                  |- sequenciais/novo contador a partir de %2
+                                                  |- e o parametro em %0
+                                                  |- %1 e o ambiente
+
+    5.  gerar funcao fun_x
+        define T'fun_x(T %0, ptr %1) -> o codigo sao blocos de E
+
+    6. as primeiras linhas sao para colocar as variaveis V nos registos R
+
+    7. retornar a struct e a funcao, no fim escreve-las no LLVM 
+
+    8. produzir o valor da closure
+      8.1.  alocar na stack espaco espaco para uma closure struct {ptr, ptr}
+                                                                    A    A
+            %r = alloca ...                                         |    |
+                                                                  func  ambiente
+
+      8.2.  preencher a funcao
+            %r2 = getelement_ptr %r1, 0
+            store %r2 @func_x
+
+      8.3.  criar o ambiente da clusure na heap
+            %r3 = call ptr malloc(sizeof(env_x))
+
+      8.4.  preencher com variaveis livres
+            | %r4 = getelement_ptr %3, 0
+      para x|
+            | store %r4 %rx
+
+            | =
+      para y|
+            | = %ry
+  *)
 
 and
 
@@ -161,6 +209,29 @@ compile_binop env l0 b0 e1 e2 t = function
 
       let ret = new_reg () in
       (Register ret, label_phi, [Phi (ret, [(IConst (1, I1), l1); (r2, l2)], llvm_type_of t )], bs)
+
+  
+  | Call -> failwith "Function calls are still unsupported in LLVM compilation"
+  (*copiado do quadro*)
+  (*
+    E1 E2
+
+    1.  compilar E1(%r1), E2(%r2)
+                     |        |
+                     V        V
+                  closure   struct {ptr, ptr}
+                                     A    A
+                                     |    |
+                                  funcs  env
+
+    2.  ir buscar o contador funcs e do ambiente
+
+          %r' = getelement_ptr %r1, 0
+          %rc = load ptr %r'
+          %r'' = getelement_ptr %r1,1
+          %re = load ptr %r''
+          %rf = call T' %rc(%r2, %re)
+  *)
 
   | op ->
       let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
