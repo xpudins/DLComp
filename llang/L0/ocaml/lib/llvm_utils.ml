@@ -14,9 +14,11 @@ let string_of_op = function
   | Gt -> "sgt"
   | Ge -> "sge"
 
-let string_of_llvm_type = function
+let rec string_of_llvm_type = function
   | I32 -> "i32"
   | I1 -> "i1"
+  | Ptr -> "ptr"
+  | Struct l -> "{ " ^ String.concat ", " (List.map string_of_llvm_type l) ^ " }"
 
 let unparse_llvm_i = function 
   | Addi32 (r,p1,p2) -> string_of_register r ^ " = add nsw i32 " ^ unparse_result p1 ^ ", " ^ unparse_result p2
@@ -33,8 +35,16 @@ let unparse_llvm_i = function
       let choice_strs = List.map (fun (res, lab) -> unparse_result res ^ ", %" ^ string_of_label lab) choices in
       string_of_register r ^ " = phi " ^ string_of_llvm_type t ^ " [ " ^ String.concat " ], [ " choice_strs ^ " ]"
 
-  | Call (r, rt, f, at, a) -> string_of_register r ^ " = call " ^ string_of_llvm_type rt ^ " " ^ string_of_function f ^ "(" ^ string_of_llvm_type  at ^ " " ^ unparse_result a ^ ")"
+  | Call (r, rt, f, pt, p, e) -> string_of_register r ^ " = call " ^ string_of_llvm_type rt ^ " " ^ unparse_result f ^ "(" ^ string_of_llvm_type pt ^ " " ^ unparse_result p ^ ", ptr " ^ unparse_result e ^ ")"
   | Ret (t, r) -> "ret " ^ string_of_llvm_type t ^ unparse_result r
+
+  | Alloca (r, t) -> string_of_register r ^ " = alloca " ^ string_of_llvm_type t
+  | Getelementptr (r, t, re, i) -> string_of_register r ^ " = getelementptr " ^ string_of_llvm_type t ^ ", ptr " ^ unparse_result re ^ ", i32 0, i32 " ^ string_of_int i
+  | Store (ct, c, r) -> "store " ^ string_of_llvm_type ct ^ " " ^ unparse_result c ^ ", ptr " ^ unparse_result r
+  | Getelementptrs (r, t) -> string_of_register r ^ " = getelementptr " ^ string_of_llvm_type t ^ ", ptr null, i32 1"
+  | Ptrtoint (r, re) -> string_of_register r ^ " = ptrtoint ptr " ^ unparse_result re ^ " to i64"
+  | Callmalloc (r, re) -> string_of_register r ^ " = call ptr @malloc(" ^ unparse_result re ^ ")"
+  | Load (r, ct, c) -> string_of_register r ^ " = load " ^ string_of_llvm_type ct ^ ", ptr " ^ unparse_result c
 
 let preamble =
   "; ModuleID = 'llang.c'\n"^

@@ -12,11 +12,11 @@ let string_of_register n = "%"^string_of_int n
 
 let string_of_label n = "label_"^string_of_int n
 
-let string_of_function n = "@"^string_of_int n
-
 type i_type =
   | I32
   | I1
+  | Ptr
+  | Struct of i_type list
 
 type cmp_op =
   | Eq
@@ -36,8 +36,15 @@ type llvm =
   | BrI1 of result * label * label
   | Phi of register * (result * label) list * i_type
 
+  | Alloca of register * i_type
+  | Getelementptr of register * i_type * result * int
+  | Store of i_type * result * result
+  | Getelementptrs of register * i_type
+  | Ptrtoint of register * result
+  | Callmalloc of register * result
+  | Load of register * i_type * result
   | Ret of i_type * result
-  | Call of register * i_type * register * i_type * result
+  | Call of register * i_type * result * i_type * result * result
 
   | Addi32 of register * result * result
   | Subi32 of register * result * result
@@ -49,7 +56,7 @@ type llvm =
 let llvm_type_of = function
   | Ast.TInt -> I32
   | Ast.TBool -> I1
-  | _ -> failwith "Unsupported type in LLVM compilation"
+  | Ast.TFunc _ -> Ptr
 
 let count = ref 0
 let new_reg = fun () -> count := !count + 1; !count
@@ -127,7 +134,37 @@ let rec compile_program env l0 b0 = function
       let ret = new_reg () in
       (Register ret, l1, b1@[build_op Mul ret r1 r2 I32], bs1)
 
-  | Func (arg, t, func, rt) -> failwith "Unsupported binary operator in LLVM compilation"
+  | Func (arg, t, func, rt) ->
+
+      let closure = new_reg () in
+      let func_of_closure = new_reg () in
+      let func_name = 100 in (*wrong*)
+      let env_size = new_reg () in 
+      let env_type = Ptr in (*wrong*)
+      let env_size_int = new_reg () in
+      let env_address = new_reg () in
+      let env_of_closure = new_reg () in
+      let instructions = [
+
+          (*allocate stack space for function and environment*)
+          Alloca (closure, Struct [Ptr; Ptr]);
+
+          (*insert function in allocated stack space*)
+          Getelementptr (func_of_closure, Struct [Ptr; Ptr], Register closure, 0);
+          Store (Ptr, Register func_name, Register func_of_closure);
+
+            (*allocate heap space for environment*)
+            Getelementptrs (env_size, env_type);
+            Ptrtoint (env_size_int, Register env_size);
+            Callmalloc (env_address, Register env_size_int);
+
+          (*insert environment in allocated heap space*)
+          Getelementptr (env_of_closure, Struct [Ptr; Ptr], Register closure, 1);
+          Store (Ptr, Register env_address, Register env_of_closure);
+
+        ] in
+        (Register closure, l0, b0@instructions, [])
+
   (*copiado do quadro*)
   (*
     fun(x: T) -> E
@@ -164,7 +201,7 @@ let rec compile_program env l0 b0 = function
             %r3 = call ptr malloc(sizeof(env_x))
 
       8.4.  preencher com variaveis livres
-            | %r4 = getelement_ptr %3, 0
+            | %r4 = getelement_ptr %r3, 0
       para x|
             | store %r4 %rx
 
@@ -211,18 +248,38 @@ compile_binop env l0 b0 e1 e2 t = function
       (Register ret, label_phi, [Phi (ret, [(IConst (1, I1), l1); (r2, l2)], llvm_type_of t )], bs)
 
   
-  | Call -> failwith "Function calls are still unsupported in LLVM compilation"
+  | Call ->
+    begin match Ast_typed.type_of e1 with
+      | Ast.TFunc(pt, rt) ->
+          let r1, l1, b1, bs1 = compile_program env l0 b0 e1 in
+          let r2, l2, b2, bs2 = compile_program env l1 b1 e2 in
+          let function_address = new_reg () in
+          let function_pointer = new_reg () in
+          let environment_address = new_reg () in
+          let environment_pointer = new_reg () in
+          let result = new_reg () in
+          let instructions = [
+            Getelementptr (function_address, Struct [Ptr; Ptr], r1, 0);
+            Load (function_pointer, Ptr, Register function_address);
+            Getelementptr (environment_address, Struct [Ptr; Ptr], r1, 1);
+            Load (environment_pointer, Ptr, Register environment_address);
+            Call (result, llvm_type_of rt, Register function_pointer, llvm_type_of pt, r2, Register environment_pointer);
+          ] in
+          (Register result, l2, b2 @ instructions, bs1@bs2)
+    | _ -> failwith "" (*this has been checked before in typing.ml*)
+    end
+
   (*copiado do quadro*)
   (*
     E1 E2
 
     1.  compilar E1(%r1), E2(%r2)
-                     |        |
-                     V        V
+                     |
+                     V
                   closure   struct {ptr, ptr}
                                      A    A
                                      |    |
-                                  funcs  env
+                                   func  env
 
     2.  ir buscar o contador funcs e do ambiente
 

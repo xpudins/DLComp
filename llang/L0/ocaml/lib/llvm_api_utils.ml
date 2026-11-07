@@ -38,6 +38,7 @@ let llvalue_of_result regs = function
     (match Hashtbl.find_opt regs r with
      | Some v -> v
      | None -> failwith ("Unbound register in LLVM emission: " ^ string_of_register r))
+  | _ -> failwith ""
 
 (* Emits a single instruction with [builder], recording the produced
    value (if any) under its register in [regs]. *)
@@ -87,8 +88,15 @@ let emit_instr builder blocks regs = function
     let v = Llvm.build_phi incoming (llvm_reg_name r) builder in
     Hashtbl.replace regs r v
 
-  | Call (_,_,_,_,_) -> failwith ""
-  | Ret (_,_) -> failwith ""
+  | Call _ -> failwith ""
+  | Ret _ -> failwith ""
+  | Alloca _ -> failwith ""
+  | Store _ -> failwith ""
+  | Load _ -> failwith ""
+  | Getelementptr _ -> failwith ""
+  | Getelementptrs _ -> failwith ""
+  | Ptrtoint _ -> failwith ""
+  | Callmalloc _ -> failwith ""
 
 (* Emits every instruction of one block, positioning [builder] at its
    pre-created basic block first. *)
