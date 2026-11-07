@@ -2,7 +2,7 @@ open Compiler_llvm
 
 (* How to transform LLVM to *)
 
-let unparse_result = function 
+let unparse_result = function
   | IConst (x, _) -> string_of_int x
   | Register x -> string_of_register x
 
@@ -20,7 +20,7 @@ let rec string_of_llvm_type = function
   | Ptr -> "ptr"
   | Struct l -> "{ " ^ String.concat ", " (List.map string_of_llvm_type l) ^ " }"
 
-let unparse_llvm_i = function 
+let unparse_llvm_i = function
   | Addi32 (r,p1,p2) -> string_of_register r ^ " = add nsw i32 " ^ unparse_result p1 ^ ", " ^ unparse_result p2
   | Subi32 (r,p1,p2) -> string_of_register r ^ " = sub nsw i32 " ^ unparse_result p1 ^ ", " ^ unparse_result p2
   | Muli32 (r,p1,p2) -> string_of_register r ^ " = mul nsw i32 " ^ unparse_result p1 ^ ", " ^ unparse_result p2

@@ -1,4 +1,4 @@
-open Symbols 
+open Symbols
 
 type 'a env = (symbol * 'a) list list
 
@@ -6,9 +6,9 @@ let empty = []
 
 let begin_scope env = [] :: env
 
-(* 
+(*
   [end_scope env] is the environment after ending the current scope.
-  pre: [env <> []] 
+  pre: [env <> []]
 *)
 let end_scope = function
   | [] -> assert false (* Precondition failed: No scope to end *)

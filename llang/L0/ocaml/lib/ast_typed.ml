@@ -3,7 +3,7 @@
 open Symbols
 open Ast
 
-type ast_typed = 
+type ast_typed =
   | Num of int
   | Bool of bool
   | Id of symbol * l_type

@@ -65,7 +65,7 @@ let emit_instr builder blocks regs = function
       | Ne -> Llvm.Icmp.Ne
       | Lt -> Llvm.Icmp.Slt
       | Le -> Llvm.Icmp.Sle
-      | Gt -> Llvm.Icmp.Sgt 
+      | Gt -> Llvm.Icmp.Sgt
       | Ge -> Llvm.Icmp.Sge
   in
     let v = Llvm.build_icmp llvm_op (llvalue_of_result regs p1) (llvalue_of_result regs p2) (llvm_reg_name r) builder in

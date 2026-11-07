@@ -30,7 +30,7 @@ let rec type_synth env = function
 
   | Ast.Bool b -> Ast_typed.Bool b
 
-  | Ast.Id var -> 
+  | Ast.Id var ->
     begin match Env.lookup env var with
     | None -> failwith ("Unbound identifier: " ^ string_of_int var)
     | Some r -> Ast_typed.Id (var, r)

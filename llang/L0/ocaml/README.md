@@ -1,6 +1,6 @@
 # This folder contains the OCaml implementation of the llang compiler/interpreter.
 
-Run 
+Run
 
 ```bash
 dune exec llang

@@ -11,7 +11,7 @@ type value =
 let value_from_int n = Int n
 let value_from_bool b = Bool b
 
-let int_from_value = function 
+let int_from_value = function
   | Int n -> n
   | _ -> failwith "Expected an integer value"
 
@@ -55,7 +55,7 @@ let rec eval env = function
         eval env e2
       else
         eval env e3
-        
+
   | Func (id, _, e) ->
       Closure (id, e, env)
 

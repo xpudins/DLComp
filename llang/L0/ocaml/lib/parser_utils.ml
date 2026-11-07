@@ -40,7 +40,7 @@ let unparse_un_op = function
 let rec string_of_btype = function
   | TInt -> "int"
   | TBool -> "bool"
-  | TFunc (t1, t2) -> string_of_btype t1 ^ " -> " ^ string_of_btype t2 
+  | TFunc (t1, t2) -> string_of_btype t1 ^ " -> " ^ string_of_btype t2
 
 
 let rec unparse_ast = function

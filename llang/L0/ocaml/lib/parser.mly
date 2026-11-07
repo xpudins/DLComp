@@ -8,7 +8,7 @@ open Symbols
 
 %token <int> INT
 %token PLUS MINUS TIMES DIV MOD LPAREN RPAREN EOF
-%token TRUE FALSE AND OR NOT 
+%token TRUE FALSE AND OR NOT
 %token EQ NE LT LE GT GE
 %token IF THEN ELSE
 %token <string> ID
@@ -62,7 +62,7 @@ term:
   | call                          { $1 }
 ;
 
-call: 
+call:
   | MINUS factor                  { UnOp (Neg, $2) }
   | call factor                   { BinOp (Call, $1, $2) }
   | factor                        { $1 }
@@ -74,7 +74,7 @@ factor:
   | ID                            { Id (new_symbol $1) }
   | LPAREN cond RPAREN            { $2 }
 
-l_type: 
+l_type:
   | btype ARROW l_type            { TFunc ($1, $3)}
   | btype                         { $1 }
 

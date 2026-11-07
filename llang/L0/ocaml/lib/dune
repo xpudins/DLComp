@@ -6,14 +6,14 @@
 
 (library
  (name llang)
- (modules ast 
+ (modules ast
           ast_typed
           env
-          parser_utils 
-          parser 
-          lexer 
-          interpreter 
-          typing           
+          parser_utils
+          parser
+          lexer
+          interpreter
+          typing
           compiler_llvm
           llvm_api_utils
           llvm_utils

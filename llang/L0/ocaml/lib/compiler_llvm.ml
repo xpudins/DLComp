@@ -139,7 +139,7 @@ let rec compile_program env l0 b0 = function
       let closure = new_reg () in
       let func_of_closure = new_reg () in
       let func_name = 100 in (*wrong*)
-      let env_size = new_reg () in 
+      let env_size = new_reg () in
       let env_type = Ptr in (*wrong*)
       let env_size_int = new_reg () in
       let env_address = new_reg () in
@@ -171,7 +171,7 @@ let rec compile_program env l0 b0 = function
 
     1.  V = FV(E) variaveis livres
 
-    2.  gerar struct env_x 
+    2.  gerar struct env_x
 
     3.  as variaveis V sao os campos da struct env_x
 
@@ -185,7 +185,7 @@ let rec compile_program env l0 b0 = function
 
     6. as primeiras linhas sao para colocar as variaveis V nos registos R
 
-    7. retornar a struct e a funcao, no fim escreve-las no LLVM 
+    7. retornar a struct e a funcao, no fim escreve-las no LLVM
 
     8. produzir o valor da closure
       8.1.  alocar na stack espaco espaco para uma closure struct {ptr, ptr}
@@ -247,7 +247,7 @@ compile_binop env l0 b0 e1 e2 t = function
       let ret = new_reg () in
       (Register ret, label_phi, [Phi (ret, [(IConst (1, I1), l1); (r2, l2)], llvm_type_of t )], bs)
 
-  
+
   | Call ->
     begin match Ast_typed.type_of e1 with
       | Ast.TFunc(pt, rt) ->
