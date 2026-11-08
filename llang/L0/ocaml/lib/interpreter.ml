@@ -35,18 +35,14 @@ let rec eval env = function
 
   | Bool b -> value_from_bool b
 
-  | Id v ->
-      begin match Env.lookup env v with
-      | None -> failwith ("Unbound identifier: " ^ string_of_symbol v)
-      | Some r -> r
-      end
+  | Id v -> lookup v env
 
   | Let (var, expr, stat) ->
       let varValue = eval env expr in
-      let env' = Env.begin_scope env in
-      let env'' = Env.bind env' var varValue in
+      let env' = begin_scope env in
+      let env'' = add_binding var varValue env' in
       let result = eval env'' stat in
-      let _ = Env.end_scope env'' in
+      let _ = end_scope env'' in
       result
 
   | TernOp (e1, e2, e3) ->
@@ -105,9 +101,12 @@ and native_eval_bin_op op v1 v2 =
     end
     | Call -> begin match v1 with
       | Closure (id, e, env_closure) ->
-        let new_env = env_closure |> begin_scope |> add_binding id v2 in
-        eval new_env e
+          let env' = begin_scope env_closure in
+          let env'' = add_binding id v2 env' in
+          let result = eval env'' e in
+          let _ = end_scope in
+          result
       | _ -> failwith("Value not a function, cannot be called.")
     end
 
-let eval = eval Environment.empty
+let eval = eval empty

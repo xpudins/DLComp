@@ -2,7 +2,6 @@
 
 open Ast_typed
 open Environment
-open Env
 
 type register = int
 
@@ -86,18 +85,14 @@ let rec compile_program env l0 b0 = function
 
   | Bool b -> IConst ((if b then 1 else 0), I1), l0, b0, []
 
-  | Id (v, t) ->
-    begin match Env.lookup env v with
-    | None -> failwith ("Unbound identifier: " ^ string_of_label v)
-    | Some r -> (r, l0, b0, [])
-    end
+  | Id (v, t) -> ((lookup v env), l0, b0, [])
 
   | Let (var, expr, stat, t) ->
       let r1,l1,b1,bs1 = compile_program env l0 b0 expr in
-      let env' = Env.begin_scope env in
-      let env'' = Env.bind env' var r1 in
+      let env' = begin_scope env in
+      let env'' = add_binding var r1 env' in
       let r2, l2, b2, bs2 = compile_program env'' l1 b1 stat in
-      let _ = Env.end_scope env'' in
+      let _ = end_scope env'' in
       (r2, l2, b2, bs1@bs2)
 
   | TernOp (e1, e2, e3, t) ->

@@ -30,18 +30,14 @@ let rec type_synth env = function
 
   | Ast.Bool b -> Ast_typed.Bool b
 
-  | Ast.Id var ->
-    begin match Env.lookup env var with
-    | None -> failwith ("Unbound identifier: " ^ string_of_int var)
-    | Some r -> Ast_typed.Id (var, r)
-    end
+  | Ast.Id var -> Ast_typed.Id (var, (lookup var env))
 
   | Ast.Let (var, expr, stat) ->
       let exprT = type_synth env expr in
-      let env' = Env.begin_scope env in
-      let env'' = Env.bind env' var (type_of exprT) in
+      let env' = begin_scope env in
+      let env'' = add_binding var (type_of exprT) env' in
       let statT = type_synth env'' stat in
-      let _ = Env.end_scope env'' in
+      let _ = end_scope env'' in
       Ast_typed.Let (var, exprT, statT, type_of statT)
 
   | Ast.TernOp (e1, e2, e3) ->
