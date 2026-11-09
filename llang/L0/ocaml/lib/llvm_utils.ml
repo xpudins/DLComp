@@ -5,6 +5,7 @@ open Compiler_llvm
 let unparse_result = function
   | IConst (x, _) -> string_of_int x
   | Register x -> string_of_register x
+  | Function f -> string_of_function f
 
 let string_of_op = function
   | Eq -> "eq"
@@ -43,7 +44,7 @@ let unparse_llvm_i = function
   | Store (ct, c, r) -> "store " ^ string_of_llvm_type ct ^ " " ^ unparse_result c ^ ", ptr " ^ unparse_result r
   | Getelementptrs (r, t) -> string_of_register r ^ " = getelementptr " ^ string_of_llvm_type t ^ ", ptr null, i32 1"
   | Ptrtoint (r, re) -> string_of_register r ^ " = ptrtoint ptr " ^ unparse_result re ^ " to i64"
-  | Callmalloc (r, re) -> string_of_register r ^ " = call ptr @malloc(" ^ unparse_result re ^ ")"
+  | Callmalloc (r, re) -> string_of_register r ^ " = call ptr @malloc(i64 " ^ unparse_result re ^ ")"
   | Load (r, ct, c) -> string_of_register r ^ " = load " ^ string_of_llvm_type ct ^ ", ptr " ^ unparse_result c
 
 let preamble =
@@ -60,7 +61,9 @@ let epilogue ret t =
   "  "^string_of_register final^" = call i32 (ptr, ...) @printf(ptr noundef @.str, "^string_of_llvm_type t^" noundef "^unparse_result ret^")"^
   "\n  ret i32 0\n"^
   "}\n\n"^
-  "declare i32 @printf(ptr noundef, ...) #1\n"
+  "declare i32 @printf(ptr noundef, ...) #1\n"^
+  "declare ptr @malloc(i64)"
+
 
 let string_of_program ast =
   let ret, label, instrs, blocks = compile_program 0 [] ast in

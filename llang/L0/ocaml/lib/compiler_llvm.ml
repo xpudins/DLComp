@@ -8,6 +8,7 @@ type register = int
 type label = int
 
 let string_of_register n = "%"^string_of_int n
+let string_of_function n = "@"^string_of_int n
 
 let string_of_label n = "label_"^string_of_int n
 
@@ -28,6 +29,7 @@ type cmp_op =
 type result =
   | IConst of int * i_type
   | Register of register
+  | Function of register
 
 type llvm =
 
@@ -60,6 +62,7 @@ let llvm_type_of = function
 let count = ref 0
 let new_reg = fun () -> count := !count + 1; !count
 let new_label = new_reg
+let new_function = new_reg
 
 let empty_basic_block = []
 
@@ -85,12 +88,12 @@ let rec compile_program env l0 b0 = function
 
   | Bool b -> IConst ((if b then 1 else 0), I1), l0, b0, []
 
-  | Id (v, t) -> ((lookup v env), l0, b0, [])
+  | Id (v, t) -> (fst (lookup v env), l0, b0, [])
 
   | Let (var, expr, stat, t) ->
       let r1,l1,b1,bs1 = compile_program env l0 b0 expr in
       let env' = begin_scope env in
-      let env'' = add_binding var r1 env' in
+      let env'' = add_binding var (r1, t) env' in
       let r2, l2, b2, bs2 = compile_program env'' l1 b1 stat in
       let _ = end_scope env'' in
       (r2, l2, b2, bs1@bs2)
@@ -131,34 +134,63 @@ let rec compile_program env l0 b0 = function
 
   | Func (arg, t, func, rt) ->
 
+      let func_name = new_function () in
+      let id_list = get_all_ids env in
+      let env_type = Struct ( List.map (fun id -> llvm_type_of(snd (lookup id env))) (id_list) ) in
+
+      let func_env' = begin_scope [] in
+      let _func_env'' = add_binding arg (Register 0, t) func_env' in
+      (*
+        (*  loop (env (v, r, t)) *)
+          (*  append instructions to load_env *)
+                let position_register = new_reg () in
+                let value_register = new reg () in
+                let to_append = [
+                  Getelementptr (position_register, env_type, Register 1, i);
+                  Load (value_register, t, position_register)
+                ]
+          (*  add binding *)
+                add_binding v (value_register, t) func_env''
+
+        let _ = compile_program func_env'' 0 load_env func in
+        (*  idk how to compile the function in a separate block
+            nor how to write that block nor how to append the ret instruction;
+          also this is probably the correct or close to correct logic but the incorrect implementation *)
+      *)
+
       let closure = new_reg () in
       let func_of_closure = new_reg () in
-      let func_name = 100 in (*wrong*)
       let env_size = new_reg () in
-      let env_type = Ptr in (*wrong*)
       let env_size_int = new_reg () in
       let env_address = new_reg () in
       let env_of_closure = new_reg () in
-      let instructions = [
+      let base_instructions = [
 
           (*allocate stack space for function and environment*)
           Alloca (closure, Struct [Ptr; Ptr]);
 
           (*insert function in allocated stack space*)
           Getelementptr (func_of_closure, Struct [Ptr; Ptr], Register closure, 0);
-          Store (Ptr, Register func_name, Register func_of_closure);
+          Store (Ptr, Function func_name, Register func_of_closure);
 
             (*allocate heap space for environment*)
             Getelementptrs (env_size, env_type);
             Ptrtoint (env_size_int, Register env_size);
             Callmalloc (env_address, Register env_size_int);
 
-          (*insert environment in allocated heap space*)
+          (*insert environment in allocated stack space*)
           Getelementptr (env_of_closure, Struct [Ptr; Ptr], Register closure, 1);
           Store (Ptr, Register env_address, Register env_of_closure);
 
         ] in
-        (Register closure, l0, b0@instructions, [])
+        (*  insert environment variables in allocated heap space *)
+        let env_insertion_instructions = List.concat (List.mapi (fun i id ->
+          let var_reg = new_reg () in [
+            Getelementptr (var_reg, env_type, Register env_address, i);
+            Store (llvm_type_of ( snd (lookup id env)) , fst (lookup id env), Register var_reg)
+          ]
+        ) (id_list)) in
+        (Register closure, l0, b0@base_instructions@env_insertion_instructions, [])
 
   (*copiado do quadro*)
   (*

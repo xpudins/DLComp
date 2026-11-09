@@ -31,3 +31,10 @@ let rec lookup_opt id = function
       match List.assoc_opt id scope with
         | Some v -> Some v
         | None -> lookup_opt id rest
+
+let get_all_ids env =
+  env
+  |> List.concat
+  |> List.fold_left (fun acc (id, _) ->
+       if List.mem id acc then acc else id :: acc
+     ) []
