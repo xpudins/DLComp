@@ -37,7 +37,7 @@ let unparse_llvm_i = function
       string_of_register r ^ " = phi " ^ string_of_llvm_type t ^ " [ " ^ String.concat " ], [ " choice_strs ^ " ]"
 
   | Call (r, rt, f, pt, p, e) -> string_of_register r ^ " = call " ^ string_of_llvm_type rt ^ " " ^ unparse_result f ^ "(" ^ string_of_llvm_type pt ^ " " ^ unparse_result p ^ ", ptr " ^ unparse_result e ^ ")"
-  | Ret (t, r) -> "ret " ^ string_of_llvm_type t ^ unparse_result r
+  | Ret (t, r) -> "ret " ^ string_of_llvm_type t ^ " " ^ unparse_result r
 
   | Alloca (r, t) -> string_of_register r ^ " = alloca " ^ string_of_llvm_type t
   | Getelementptr (r, t, re, i) -> string_of_register r ^ " = getelementptr " ^ string_of_llvm_type t ^ ", ptr " ^ unparse_result re ^ ", i32 0, i32 " ^ string_of_int i
@@ -53,7 +53,9 @@ let preamble =
   "target datalayout = \"e-m:o-i64:64-i128:128-n32:64-S128-Fn32\"\n"^
   "target triple = \"arm64-apple-macosx26.0.0\"\n\n"^
   "@.str = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\", align 1\n\n"^
-  "; Function Attrs: noinline nounwind optnone ssp uwtable(sync)\n"^
+  "; Function Attrs: noinline nounwind optnone ssp uwtable(sync)\n"
+
+let start_main =
   "define i32 @main() #0 {\n"
 
 let epilogue ret t =
@@ -64,16 +66,35 @@ let epilogue ret t =
   "declare i32 @printf(ptr noundef, ...) #1\n"^
   "declare ptr @malloc(i64)"
 
+let string_of_function f r a l i b = 
+  "define " ^ string_of_llvm_type r ^ " " ^ unparse_result (Function f) ^ "(" ^ string_of_llvm_type a ^  " %0, ptr %1) #0 {\n" ^
+  List.fold_left (fun acc (l, b) ->
+    acc^string_of_label l ^ ":\n" ^
+    (List.fold_left (fun acc i -> acc ^ "  " ^ unparse_llvm_i i ^ "\n") "" b)
+  ) "" (b@[(l, i)]) ^ "}\n\n"
 
 let string_of_program ast =
   let ret, label, instrs, blocks = compile_program 0 [] ast in
+
+  (* sort functions, since they are appended in order of being completed, not being started*)
+  let sorted_functions =
+  List.sort (fun (a, _, _, _, _, _) (b, _, _, _, _, _) ->
+    compare a b
+  ) !functions in
+  (*  iterate global array  *)
+  let string_of_all_functions = List.fold_left (fun prevstring (func_name, ret_type, arg_type, label, instrs, blocks) ->
+    prevstring ^ string_of_function func_name ret_type arg_type label instrs blocks
+  ) "" sorted_functions in
+
   let blocks_text =
     List.fold_left (fun acc (l, b) ->
       acc^string_of_label l ^ ":\n" ^
       (List.fold_left (fun acc i -> acc ^ "  " ^ unparse_llvm_i i ^ "\n") "" b)
     ) "" (blocks@[(label, instrs)])
   in
-  preamble ^blocks_text^ epilogue ret (Ast_typed.type_of ast |> llvm_type_of)
+  let output = preamble ^ string_of_all_functions ^ start_main ^ blocks_text^ epilogue ret (Ast_typed.type_of ast |> llvm_type_of) in
+  reset_compiler ();
+  output
 
 
 let write_llvm_text_file ast filename =
