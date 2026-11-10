@@ -39,7 +39,7 @@ let unparse_llvm_i = function
   | Call (r, rt, f, pt, p, e) -> string_of_register r ^ " = call " ^ string_of_llvm_type rt ^ " " ^ unparse_result f ^ "(" ^ string_of_llvm_type pt ^ " " ^ unparse_result p ^ ", ptr " ^ unparse_result e ^ ")"
   | Ret (t, r) -> "ret " ^ string_of_llvm_type t ^ " " ^ unparse_result r
 
-  | Alloca (r, t) -> string_of_register r ^ " = alloca " ^ string_of_llvm_type t
+  | Alloca (r) -> string_of_register r ^ " = call ptr @malloc(i64 16) "
   | Getelementptr (r, t, re, i) -> string_of_register r ^ " = getelementptr " ^ string_of_llvm_type t ^ ", ptr " ^ unparse_result re ^ ", i32 0, i32 " ^ string_of_int i
   | Store (ct, c, r) -> "store " ^ string_of_llvm_type ct ^ " " ^ unparse_result c ^ ", ptr " ^ unparse_result r
   | Getelementptrs (r, t) -> string_of_register r ^ " = getelementptr " ^ string_of_llvm_type t ^ ", ptr null, i32 1"

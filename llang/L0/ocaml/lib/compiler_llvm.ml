@@ -37,7 +37,7 @@ type llvm =
   | BrI1 of result * label * label
   | Phi of register * (result * label) list * i_type
 
-  | Alloca of register * i_type
+  | Alloca of register
   | Getelementptr of register * i_type * result * int
   | Store of i_type * result * result
   | Getelementptrs of register * i_type
@@ -140,14 +140,16 @@ let rec compile_program env l0 b0 = function
 
       let func_name = new_function () in
       let id_list = get_all_ids env in
-      let env_type = Struct ( List.map (fun id -> llvm_type_of(snd (lookup id env))) (id_list) ) in
+      let env_type = Struct ( List.filter_map (fun id -> if id = arg then None else Some (llvm_type_of(snd (lookup id env)))) id_list ) in
 
       (* start function scope and add its argument to it *)
       let func_env' = begin_scope [] in
-      let func_env'' = add_binding arg (Register 0, argt) func_env' in
-
+      
       (* load variables from %1 and at the same time add them to the scope*)
-      let func_env_final, env_load_instructions, _ = List.fold_left (fun (env', instructions, i) id ->
+      let func_env'', env_load_instructions, _ = List.fold_left (fun (env', instructions, i) id ->
+        if id = arg then
+          (env', instructions, i)
+        else
         let var_type = snd (lookup id env) in
         let position_register = new_reg () in
         let value_register = new_reg () in
@@ -155,9 +157,10 @@ let rec compile_program env l0 b0 = function
         let new_instructions = [
           Getelementptr (position_register, env_type, Register 1, i);
           Load (value_register, llvm_type_of var_type, Register position_register)
-        ] in
-        (env'', instructions @ new_instructions, i+1)
-      ) (func_env'', [], 0) id_list in
+          ] in
+          (env'', instructions @ new_instructions, i+1)
+          ) (func_env', [], 0) id_list in
+      let func_env_final = add_binding arg (Register 0, argt) func_env'' in
       let rt, lt, bt, bst = compile_program func_env_final (new_label ()) env_load_instructions func in
       let ret_type = llvm_type_of (type_of func) in
       let arg_type = llvm_type_of argt in
@@ -175,7 +178,7 @@ let rec compile_program env l0 b0 = function
       let base_instructions = [
 
         (*allocate stack space for function and environment*)
-        Alloca (closure, Struct [Ptr; Ptr]);
+        Alloca (closure);
 
         (*insert function in allocated stack space*)
         Getelementptr (func_of_closure, Struct [Ptr; Ptr], Register closure, 0);
