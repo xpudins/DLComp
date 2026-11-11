@@ -58,4 +58,30 @@ let rec type_synth env = function
       let e_typed = type_synth new_env e in
       Ast_typed.Func (arg, t, e_typed, TFunc (t, type_of e_typed))
 
+  | Ast.Unit ->
+      Ast_typed.Unit
+
+  | Ast.New e ->
+      let e_typed = type_synth env e in
+      Ast_typed.New (e_typed, TRef (type_of e_typed))
+
+  | Ast.Deref e ->
+      let e_typed = type_synth env e in
+      (match type_of e_typed with
+       | TRef t -> Ast_typed.Deref (e_typed, t)
+       | _ -> failwith "Type error: expected a reference")
+
+  | Ast.Assign (e1, e2) ->
+      let e1_typed = type_synth env e1 in
+      let e2_typed = type_synth env e2 in
+      (match type_of e1_typed with
+       | TRef t when t = type_of e2_typed ->
+           Ast_typed.Assign (e1_typed, e2_typed)
+       | _ -> failwith "Type error in reference assignment")
+
+  | Ast.Seq (e1, e2) ->
+      let e1_typed = type_synth env e1 in
+      let e2_typed = type_synth env e2 in
+      Ast_typed.Seq (e1_typed, e2_typed, type_of e2_typed)
+
 let type_synth ast = type_synth empty ast (* overrides the previous definition *)

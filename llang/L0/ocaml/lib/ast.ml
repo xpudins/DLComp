@@ -6,6 +6,8 @@ type l_type =
   | TInt
   | TBool
   | TFunc of l_type * l_type
+  | TUnit
+  | TRef of l_type
 
 type bin_op =
   | Add
@@ -36,3 +38,8 @@ type ast =
   | UnOp of un_op * ast
   | Let of symbol * ast * ast
   | Func of symbol * l_type * ast
+  | Unit
+  | New of ast
+  | Deref of ast
+  | Assign of ast * ast
+  | Seq of ast * ast

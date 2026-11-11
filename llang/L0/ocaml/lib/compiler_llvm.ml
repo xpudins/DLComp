@@ -59,6 +59,8 @@ let functions : (int * i_type * i_type * label * llvm list * (label * llvm list)
 let llvm_type_of = function
   | Ast.TInt -> I32
   | Ast.TBool -> I1
+  | Ast.TUnit -> I1
+  | Ast.TRef _ -> Ptr
   | Ast.TFunc _ -> Ptr
 
 let count = ref 0
@@ -206,6 +208,57 @@ let rec compile_program env l0 b0 = function
       ) ([], 0) id_list in
       (Register closure, l0, b0@base_instructions@env_insertion_instructions, [])
 
+        | Unit ->
+      IConst (0, I1), l0, b0, []
+
+  | New (e, _) ->
+      let value, l1, b1, bs1 = compile_program env l0 b0 e in
+
+      (* calculate the size of the value's LLVM type *)
+      let size = new_reg () in
+      let size_int = new_reg () in
+      let address = new_reg () in
+
+      let instructions = [
+        Getelementptrs (size, llvm_type_of (type_of e));
+        Ptrtoint (size_int, Register size);
+        Callmalloc (address, Register size_int);
+        Store (llvm_type_of (type_of e), value, Register address)
+      ] in
+
+      (Register address, l1, b1 @ instructions, bs1)
+
+  | Deref (e, _) ->
+      let address, l1, b1, bs1 = compile_program env l0 b0 e in
+      let result = new_reg () in
+
+      let instructions = [
+        Load (result, llvm_type_of (type_of e |> function
+          | Ast.TRef t -> t
+          | _ -> failwith "Expected a reference type"),
+          address)
+      ] in
+
+      (Register result, l1, b1 @ instructions, bs1)
+
+  | Assign (e1, e2) ->
+      let address, l1, b1, bs1 = compile_program env l0 b0 e1 in
+      let value, l2, b2, bs2 = compile_program env l1 b1 e2 in
+
+      let instructions = [
+        Store (llvm_type_of (type_of e2), value, address)
+      ] in
+
+      (* unit is represented by the placeholder value 0 *)
+      (IConst (0, I1), l2, b2 @ instructions, bs1 @ bs2)
+
+  | Seq (e1, e2, _) ->
+      let _, l1, b1, bs1 = compile_program env l0 b0 e1 in
+
+      (* the sequence has the value of its second expression *)
+      let result, l2, b2, bs2 = compile_program env l1 b1 e2 in
+
+      (result, l2, b2, bs1 @ bs2)
   (*copiado do quadro*)
   (*
     fun(x: T) -> E

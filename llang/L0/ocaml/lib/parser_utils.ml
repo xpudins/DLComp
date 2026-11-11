@@ -40,6 +40,8 @@ let unparse_un_op = function
 let rec string_of_btype = function
   | TInt -> "int"
   | TBool -> "bool"
+  | TUnit -> "unit"
+  | TRef t -> "ref " ^ string_of_btype t
   | TFunc (t1, t2) -> string_of_btype t1 ^ " -> " ^ string_of_btype t2
 
 
@@ -59,3 +61,15 @@ let rec unparse_ast = function
   | Let (var, expr, stat) -> ("let " ^ string_of_symbol var ^ " = " ^ unparse_ast expr ^ " in " ^ unparse_ast stat)
 
   | Func (id, t, e1) -> "fun (" ^ string_of_symbol id ^ " : " ^ string_of_btype t ^ ") -> " ^ unparse_ast e1
+  
+  | Unit -> "()"
+
+  | New e -> "new " ^ unparse_ast e
+
+  | Deref e -> "!" ^ unparse_ast e
+
+  | Assign (e1, e2) ->
+      unparse_ast e1 ^ " := " ^ unparse_ast e2
+
+  | Seq (e1, e2) ->
+      unparse_ast e1 ^ "; " ^ unparse_ast e2
