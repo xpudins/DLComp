@@ -195,12 +195,15 @@ let rec compile_program env l0 b0 = function
 
       ] in
       (*  insert environment variables in allocated heap space *)
-      let env_insertion_instructions = List.concat (List.mapi (fun i id ->
-        let var_reg = new_reg () in [
+      let env_insertion_instructions, _ = List.fold_left (fun (instructions, i) id ->
+        if id = arg then (instructions, i) else
+        let var_reg = new_reg () in
+        let new_instructions = [
           Getelementptr (var_reg, env_type, Register env_address, i);
           Store (llvm_type_of ( snd (lookup id env)) , fst (lookup id env), Register var_reg)
-        ]
-      ) (id_list)) in
+        ] in
+        (instructions @ new_instructions, i+1)
+      ) ([], 0) id_list in
       (Register closure, l0, b0@base_instructions@env_insertion_instructions, [])
 
   (*copiado do quadro*)
