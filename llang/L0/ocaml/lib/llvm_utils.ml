@@ -52,6 +52,7 @@ let preamble =
   "source_filename = \"llang.c\"\n"^
   "target datalayout = \"e-m:o-i64:64-i128:128-n32:64-S128-Fn32\"\n"^
   "target triple = \"arm64-apple-macosx26.0.0\"\n\n"^
+  "@.strfun = private constant [5 x i8] c\"fun\\0A\\00\"\n"^
   "@.str = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\", align 1\n\n"^
   "; Function Attrs: noinline nounwind optnone ssp uwtable(sync)\n"
 
@@ -60,7 +61,10 @@ let start_main =
 
 let epilogue ret t =
   let final = new_reg () in
-  "  "^string_of_register final^" = call i32 (ptr, ...) @printf(ptr noundef @.str, "^string_of_llvm_type t^" noundef "^unparse_result ret^")"^
+  (match t with
+      | Ptr -> "  "^string_of_register final^" = call i32 (ptr, ...) @printf(ptr @.strfun)"
+      | _ -> "  "^string_of_register final^" = call i32 (ptr, ...) @printf(ptr noundef @.str, "^string_of_llvm_type t^" noundef "^unparse_result ret^")"
+  )^
   "\n  ret i32 0\n"^
   "}\n\n"^
   "declare i32 @printf(ptr noundef, ...) #1\n"^
