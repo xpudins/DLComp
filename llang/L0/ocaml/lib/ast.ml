@@ -43,3 +43,5 @@ type ast =
   | Deref of ast
   | Assign of ast * ast
   | Seq of ast * ast
+  | While of ast * ast
+  | If of ast * ast 

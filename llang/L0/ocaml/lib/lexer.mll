@@ -24,6 +24,13 @@ rule read = parse
   | "then"                   { THEN }
   | "else"                   { ELSE }
 
+  | "while"                  { WHILE }
+  | "do"                     { DO }
+  | "end"                    { END }
+
+  | "print"                  { PRINT }
+  | "println"                { PRINTLN }
+
   | "="                      { EQ }
   | "<"                      { LT }
   | ">"                      { GT }

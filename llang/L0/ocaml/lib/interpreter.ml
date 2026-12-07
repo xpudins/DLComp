@@ -111,6 +111,25 @@ let rec eval_in_env env store = function
       let _ = eval_in_env env store e1 in
       eval_in_env env store e2
 
+  | While (e1, e2) ->
+      let rec loop () =
+        let condition = bool_from_value (eval_in_env env store e1) in
+        if condition then (
+          let _ = eval_in_env env store e2 in
+          loop ()
+        )
+        else
+          UnitValue
+      in
+      loop ()
+
+  | If (e1, e2) ->
+        let v1 = bool_from_value (eval_in_env env store e1) in
+      if v1 then
+        eval_in_env env store e2
+      else
+        UnitValue
+
   | BinOp (And, e1, e2) ->
       let v1 = bool_from_value (eval_in_env env store e1) in
       if v1 then

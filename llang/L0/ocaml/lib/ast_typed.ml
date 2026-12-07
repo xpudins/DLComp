@@ -17,6 +17,8 @@ type ast_typed =
   | Deref of ast_typed * l_type
   | Assign of ast_typed * ast_typed
   | Seq of ast_typed * ast_typed * l_type
+  | While of ast_typed * ast_typed * l_type
+  | If of ast_typed * ast_typed * l_type
 
 let type_of = function
   | Num _ -> TInt
@@ -32,3 +34,5 @@ let type_of = function
   | Deref (_, t) -> t
   | Assign _ -> TUnit
   | Seq (_, _, t) -> t
+  | While (_, _, t) -> t
+  | If (_, _, t) -> t

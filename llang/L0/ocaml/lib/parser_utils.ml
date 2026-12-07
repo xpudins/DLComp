@@ -73,3 +73,8 @@ let rec unparse_ast = function
 
   | Seq (e1, e2) ->
       unparse_ast e1 ^ "; " ^ unparse_ast e2
+
+  | While (e1, e2) -> "while " ^ unparse_ast e1 ^ " do " ^ unparse_ast e2 ^ " end"
+  
+  | If (e1, e2) -> "if " ^ unparse_ast e1 ^ " then " ^ unparse_ast e2
+

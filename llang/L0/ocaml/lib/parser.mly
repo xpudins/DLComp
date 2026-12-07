@@ -18,6 +18,7 @@ open Symbols
 %token FUN ARROW
 %token TINT TBOOL TUNIT TREF COLON
 %token NEW DEREF ASSIGN SEMICOLON
+%token WHILE DO END PRINT PRINTLN
 
 %start main
 %type <Ast.ast> main
@@ -29,14 +30,19 @@ main:
 
 cond:
   | FUN LPAREN ID COLON l_type RPAREN ARROW cond
-                                      { Func ((new_symbol $3), $5, $8) }
+                                     { Func ((new_symbol $3), $5, $8) }
   | LET ID EQ cond IN cond           { Let ((new_symbol $2), $4, $6) }
   | IF cond THEN cond ELSE cond      { TernOp ($2, $4, $6) }
   | seq                              { $1 }
 
 seq:
-  | assign SEMICOLON cond            { Seq ($1, $3) }
+  | nonseq SEMICOLON cond            { Seq ($1, $3) }
+  | nonseq                           { $1 }
+
+nonseq:
   | assign                           { $1 }
+  | IF cond THEN cond                { If ($2, $4) }
+  | WHILE cond DO cond END           { While ($2, $4) }
 
 assign:
   | disj ASSIGN assign               { Assign ($1, $3) }

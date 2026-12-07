@@ -259,6 +259,40 @@ let rec compile_program env l0 b0 = function
       let result, l2, b2, bs2 = compile_program env l1 b1 e2 in
 
       (result, l2, b2, bs1 @ bs2)
+
+  | While (e1, e2, t) ->
+      let label_cond = new_label () in
+      let label_body = new_label () in
+      let label_exit = new_label () in
+        
+      let r1, l1, b1, bs1 = compile_program env label_cond [] e1 in
+      let r2, l2, b2, bs2 = compile_program env label_body [] e2 in
+
+      let bs =
+        [(l0, b0 @ [Br label_cond])] @
+        bs1 @
+        [(l1, b1 @ [BrI1 (r1, label_body, label_exit)])] @
+        bs2 @
+        [(l2, b2 @ [Br label_cond])] in 
+
+        (IConst (0, I1), label_exit, [], bs)
+
+  | If (e1, e2, t) ->
+      let r1,l1,b1,bs1 = compile_program env l0 b0 e1 in
+
+      let label_then = new_label () in
+      let label_exit = new_label () in
+      
+      let r2,l2,b2,bs2 = compile_program env label_then [] e2 in
+
+      let bs =
+        bs1 @
+        [(l1, b1 @ [BrI1 (r1, label_then, label_exit)])] @
+        bs2 @
+        [(l2, b2 @ [Br label_exit])] in 
+        
+        (IConst (0, I1), label_exit, [], bs)
+
   (*copiado do quadro*)
   (*
     fun(x: T) -> E
