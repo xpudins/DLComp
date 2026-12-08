@@ -20,17 +20,17 @@ let read_file filename =
 
 let parse source =
   try parse_string source
-  with _ -> fail "syntax error"
+  with _ -> failwith "syntax error"
 
 let typecheck ast =
   try type_synth ast
-  with _ -> fail "type error"
+  with _ -> failwith "type error"
 
 let run_interpreter ast =
   try
     ast |> eval |> string_of_value |> print_endline
   with _ ->
-    fail "runtime error"
+    failwith "runtime error"
 
 let run_compiler ast_typed =
   try
@@ -51,9 +51,13 @@ let run_stdin () =
   try
     while true do
       let line = read_line () in
-      let ast = parse line in
-      let _ast_typed = typecheck ast in
-      run_interpreter ast
+      try
+        let ast = parse line in
+        let _ast_typed = typecheck ast in
+        run_interpreter ast
+      with
+        | Failure msg -> prerr_endline msg
+        | _ -> prerr_endline "runtime error"
     done
   with End_of_file -> ()
 
