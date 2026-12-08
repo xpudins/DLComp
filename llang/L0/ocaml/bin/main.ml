@@ -3,41 +3,71 @@ open Llang.Interpreter
 open Llang.Typing
 open Llang.Compiler_llvm
 
-let () = print_endline "Welcome to the L language REPL & Compiler! (in OCaml)"
+let fail msg =
+  prerr_endline msg;
+  exit 1
+
+let read_file filename =
+  try
+    let ic = open_in filename in
+    Fun.protect
+      ~finally:(fun () -> close_in ic)
+      (fun () ->
+        let len = in_channel_length ic in
+        really_input_string ic len)
+  with _ ->
+    fail "input error"
+
+let parse source =
+  try parse_string source
+  with _ -> fail "syntax error"
+
+let typecheck ast =
+  try type_synth ast
+  with _ -> fail "type error"
+
+let run_interpreter ast =
+  try
+    ast |> eval |> string_of_value |> print_endline
+  with _ ->
+    fail "runtime error"
+
+let run_compiler ast_typed =
+  try
+    Llang.Llvm_utils.string_of_program ast_typed |> print_endline;
+  with _ ->
+    fail "compile error"
+
+let run_file mode filename =
+  let source = read_file filename in
+  let ast = parse source in
+  let ast_typed = typecheck ast in
+
+  match mode with
+  | `Interpret -> run_interpreter ast
+  | `Compile -> run_compiler ast_typed
+
+let run_stdin () =
+  try
+    while true do
+      let line = read_line () in
+      let ast = parse line in
+      let _ast_typed = typecheck ast in
+      run_interpreter ast
+    done
+  with End_of_file -> ()
 
 let () =
-  print_endline "Insert an expression. Ctrl+D to exit.";
-  let rec loop () =
-    print_string "> "; flush stdout;
-    match read_line () with
-    | s ->
-        let ast = parse_string s in
-        begin try
-          Printf.printf "\n-- Parser --\n";
-          unparse_ast ast |> print_endline;
-          (try
-            Printf.printf "\n-- Untyped Interpreter --\n\n";
-            ast |> eval |> string_of_value |> Printf.printf "= %s\n%!";
-            with Failure msg ->
-              Printf.eprintf "Interpreter Error: %s\n%!" msg);
-          begin try
-            Printf.printf "\n-- Type Checking --\n\n";
-            let ast_typed = type_synth ast in
-            ast_typed |> Llang.Ast_typed.type_of |> string_of_btype |> Printf.printf "= %s\n%!";
-            (try
-                Printf.printf "\n-- LLVM --\n\n";
-                Llang.Llvm_utils.string_of_program ast_typed |> print_endline;
-                Llang.Llvm_utils.write_llvm_text_file ast_typed "output.ll";
-                Llang.Llvm_api_utils.write_bitcode_file ast_typed "output.bc"
-              with Failure msg ->
-                Printf.eprintf "LLVM Text Error: %s\n%!" msg);
-            with Failure msg ->
-              Printf.eprintf "Type Checking Error: %s\n%!" msg
-          end;
-          with Failure msg ->
-            Printf.eprintf "Unparser Error: %s\n%!" msg
-        end;
-        loop ()
-    | exception End_of_file -> print_endline "\nGoodbye!"
-  in
-  loop ()
+  match Array.to_list Sys.argv with
+  | [_; "-i"] ->
+      run_stdin ()
+
+  | [_; "-i"; filename] ->
+      run_file `Interpret filename
+
+  | [_; "-c"; filename] ->
+      run_file `Compile filename
+
+  | _ ->
+      prerr_endline "Usage: llang -i [file] | llang -c file";
+      exit 1
