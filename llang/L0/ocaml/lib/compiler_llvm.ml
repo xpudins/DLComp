@@ -46,6 +46,8 @@ type llvm =
   | Load of register * i_type * result
   | Ret of i_type * result
   | Call of register * i_type * result * i_type * result * result
+  | PrintInt of result * bool
+  | PrintBool of register * result * bool
 
   | Addi32 of register * result * result
   | Subi32 of register * result * result
@@ -292,6 +294,26 @@ let rec compile_program env l0 b0 = function
         [(l2, b2 @ [Br label_exit])] in 
         
         (IConst (0, I1), label_exit, [], bs)
+
+  | Print (e, _) ->
+      let value, l1, b1, bs1 = compile_program env l0 b0 e in
+      let print_instruction =
+        match type_of e with
+        | Ast.TInt -> PrintInt (value, false)
+        | Ast.TBool -> PrintBool (new_reg (), value, false)
+        | _ -> failwith "Invalid print type"
+      in
+      (IConst (0, I1), l1, b1 @ [print_instruction], bs1)
+
+  | Println (e, _) ->
+      let value, l1, b1, bs1 = compile_program env l0 b0 e in
+      let print_instruction =
+        match type_of e with
+        | Ast.TInt -> PrintInt (value, true)
+        | Ast.TBool -> PrintBool (new_reg (), value, true)
+        | _ -> failwith "Invalid println type"
+      in
+      (IConst (0, I1), l1, b1 @ [print_instruction], bs1)
 
   (*copiado do quadro*)
   (*

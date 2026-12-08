@@ -84,20 +84,33 @@ let rec type_synth env = function
       let e2_typed = type_synth env e2 in
       Ast_typed.Seq (e1_typed, e2_typed, type_of e2_typed)
 
-| Ast.While (e1, e2) ->
-    let e1_typed = type_synth env e1 in
-    let e2_typed = type_synth env e2 in
-    if type_of e1_typed = TBool && type_of e2_typed = TUnit then
-      Ast_typed.While (e1_typed, e2_typed, TUnit)
-    else
-      failwith "Invalid while expression"
+  | Ast.While (e1, e2) ->
+      let e1_typed = type_synth env e1 in
+      let e2_typed = type_synth env e2 in
+      if type_of e1_typed = TBool && type_of e2_typed = TUnit then
+        Ast_typed.While (e1_typed, e2_typed, TUnit)
+      else
+        failwith "Invalid while expression"
 
-| Ast.If (e1, e2) ->
-    let e1_typed = type_synth env e1 in
-    let e2_typed = type_synth env e2 in
-    if type_of e1_typed = TBool && type_of e2_typed = TUnit then
-      Ast_typed.If (e1_typed, e2_typed, TUnit)
-    else
-      failwith "Invalid if expression"
+  | Ast.If (e1, e2) ->
+      let e1_typed = type_synth env e1 in
+      let e2_typed = type_synth env e2 in
+      if type_of e1_typed = TBool && type_of e2_typed = TUnit then
+        Ast_typed.If (e1_typed, e2_typed, TUnit)
+      else
+        failwith "Invalid if expression"
+
+  | Ast.Print e ->
+    let e_typed = type_synth env e in
+    (match type_of e_typed with
+     | TInt | TBool -> Ast_typed.Print (e_typed, TUnit)
+     | _ -> failwith "Invalid print expression")
+
+  | Ast.Println e ->
+    let e_typed = type_synth env e in
+    (match type_of e_typed with
+     | TInt | TBool -> Ast_typed.Println (e_typed, TUnit)
+     | _ -> failwith "Invalid println expression")
+
 
 let type_synth ast = type_synth empty ast (* overrides the previous definition *)

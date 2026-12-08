@@ -78,3 +78,6 @@ let rec unparse_ast = function
   
   | If (e1, e2) -> "if " ^ unparse_ast e1 ^ " then " ^ unparse_ast e2
 
+  | Print e -> "print " ^ unparse_ast e
+
+  | Println e -> "println " ^ unparse_ast e

@@ -42,7 +42,7 @@ let llvalue_of_result regs = function
 
 (* Emits a single instruction with [builder], recording the produced
    value (if any) under its register in [regs]. *)
-let emit_instr builder blocks regs = function
+let emit_instr printf_fn builder blocks regs = function
   | Addi32 (r, p1, p2) ->
     let v = Llvm.build_add (llvalue_of_result regs p1) (llvalue_of_result regs p2) (llvm_reg_name r) builder in
     Hashtbl.replace regs r v
@@ -98,11 +98,39 @@ let emit_instr builder blocks regs = function
   | Ptrtoint _ -> failwith ""
   | Callmalloc _ -> failwith ""
 
+    | PrintInt (value, newline) ->
+    let format = if newline then "%d\n" else "%d" in
+    let fmt_str = Llvm.build_global_stringptr format "fmt_int" builder in
+    ignore (
+      Llvm.build_call printf_type printf_fn
+      [| fmt_str; llvalue_of_result regs value |]
+      "" builder
+    )
+
+  | PrintBool (r, value, newline) ->
+      let format = if newline then "%s\n" else "%s" in
+      let fmt_str = Llvm.build_global_stringptr format "fmt_bool" builder in
+      let true_str = Llvm.build_global_stringptr "true" "true_str" builder in
+      let false_str = Llvm.build_global_stringptr "false" "false_str" builder in
+      let selected =
+        Llvm.build_select
+          (llvalue_of_result regs value)
+          true_str
+          false_str
+          (llvm_reg_name r)
+          builder
+      in
+      Hashtbl.replace regs r selected;
+      ignore (
+        Llvm.build_call printf_type printf_fn
+          [| fmt_str; selected |]
+          "" builder
+      )
 (* Emits every instruction of one block, positioning [builder] at its
    pre-created basic block first. *)
-let emit_block builder blocks regs (l, instrs) =
+let emit_block printf_fn builder blocks regs (l, instrs) =
   Llvm.position_at_end (block_of_label blocks l) builder;
-  List.iter (emit_instr builder blocks regs) instrs
+  List.iter (emit_instr printf_fn builder blocks regs) instrs
 
 let compile_program_to_llvm ast =
   let the_module = Llvm.create_module context "llang" in
@@ -119,7 +147,7 @@ let compile_program_to_llvm ast =
   let llvm_blocks = create_blocks the_function (List.filter (( <> ) 0) (List.map fst all_blocks)) in
   Hashtbl.replace llvm_blocks 0 entry;
   let regs : (register, Llvm.llvalue) Hashtbl.t = Hashtbl.create 16 in
-  List.iter (emit_block main_builder llvm_blocks regs) all_blocks;
+  List.iter (emit_block printf_fn main_builder llvm_blocks regs) all_blocks;
   Llvm.position_at_end (block_of_label llvm_blocks tail_label) main_builder;
   let ret_val = llvalue_of_result regs ret in
   let fmt_str = Llvm.build_global_stringptr "%d\n" "fmt" main_builder in

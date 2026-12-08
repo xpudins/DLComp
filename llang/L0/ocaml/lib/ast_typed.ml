@@ -19,6 +19,8 @@ type ast_typed =
   | Seq of ast_typed * ast_typed * l_type
   | While of ast_typed * ast_typed * l_type
   | If of ast_typed * ast_typed * l_type
+  | Print of ast_typed * l_type
+  | Println of ast_typed * l_type
 
 let type_of = function
   | Num _ -> TInt
@@ -36,3 +38,5 @@ let type_of = function
   | Seq (_, _, t) -> t
   | While (_, _, t) -> t
   | If (_, _, t) -> t
+  | Print (_, t) -> t
+  | Println (_, t) -> t

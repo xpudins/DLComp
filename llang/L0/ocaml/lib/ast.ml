@@ -45,3 +45,5 @@ type ast =
   | Seq of ast * ast
   | While of ast * ast
   | If of ast * ast 
+  | Print of ast
+  | Println of ast

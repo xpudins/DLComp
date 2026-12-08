@@ -43,6 +43,8 @@ nonseq:
   | assign                           { $1 }
   | IF cond THEN cond                { If ($2, $4) }
   | WHILE cond DO cond END           { While ($2, $4) }
+  | PRINT disj                       { Print $2 }
+  | PRINTLN disj                     { Println $2 }
 
 assign:
   | disj ASSIGN assign               { Assign ($1, $3) }

@@ -152,6 +152,17 @@ let rec eval_in_env env store = function
   | UnOp (op, e) ->
       native_eval_un_op op (eval_in_env env store e)
 
+  | Print e ->
+        let value = eval_in_env env store e in
+        print_string (string_of_value value);
+        UnitValue
+
+  | Println e ->
+      let value = eval_in_env env store e in
+      print_string (string_of_value value);
+      print_newline ();
+      UnitValue
+
 and native_eval_bin_op store op v1 v2 =
   match op with
   | Add -> value_from_int (int_from_value v1 + int_from_value v2)

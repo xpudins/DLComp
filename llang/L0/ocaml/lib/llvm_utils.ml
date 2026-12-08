@@ -47,6 +47,20 @@ let unparse_llvm_i = function
   | Callmalloc (r, re) -> string_of_register r ^ " = call ptr @malloc(i64 " ^ unparse_result re ^ ")"
   | Load (r, ct, c) -> string_of_register r ^ " = load " ^ string_of_llvm_type ct ^ ", ptr " ^ unparse_result c
 
+
+  | PrintInt (value, newline) ->
+    let format = if newline then "@.str_int_nl" else "@.str_int" in
+    "  call i32 (ptr, ...) @printf(ptr " ^ format ^
+    ", i32 " ^ unparse_result value ^ ")"
+
+  | PrintBool (reg, value, newline) ->
+      let format = if newline then "@.str_bool_nl" else "@.str_bool" in
+      "  " ^ string_of_register reg ^ " = select i1 " ^
+      unparse_result value ^
+      ", ptr @.str_true, ptr @.str_false\n" ^
+      "  call i32 (ptr, ...) @printf(ptr " ^ format ^
+      ", ptr " ^ string_of_register reg ^ ")"
+    
 let preamble =
   "; ModuleID = 'llang.c'\n"^
   "source_filename = \"llang.c\"\n"^
@@ -54,6 +68,12 @@ let preamble =
   "target triple = \"arm64-apple-macosx26.0.0\"\n\n"^
   "@.strfun = private constant [5 x i8] c\"fun\\0A\\00\"\n"^
   "@.str = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\", align 1\n\n"^
+  "@.str_int = private constant [3 x i8] c\"%d\\00\"\n" ^
+  "@.str_int_nl = private constant [4 x i8] c\"%d\\0A\\00\"\n" ^
+  "@.str_true = private constant [5 x i8] c\"true\\00\"\n" ^
+  "@.str_false = private constant [6 x i8] c\"false\\00\"\n" ^
+  "@.str_bool = private constant [3 x i8] c\"%s\\00\"\n" ^
+  "@.str_bool_nl = private constant [4 x i8] c\"%s\\0A\\00\"\n\n" ^
   "; Function Attrs: noinline nounwind optnone ssp uwtable(sync)\n"
 
 let start_main =
