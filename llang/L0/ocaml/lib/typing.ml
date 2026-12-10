@@ -4,8 +4,7 @@ open Environment
 
 let type_tern_op t1 t2 t3 =
   match t1, t2, t3 with
-  | TBool, TInt, TInt -> TInt
-  | TBool, TBool, TBool -> TBool
+  | TBool, a, b when a = b -> a
   | _ -> failwith "Type error in ternary operation"
 
 let type_bin_op op t1 t2 =
